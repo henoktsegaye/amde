@@ -1,24 +1,11 @@
-import { createContext, useContext, useState, useMemo, type ReactNode } from 'react'
-
-// ─── Storage schema ────────────────────────────────────────────────────────────
-// Two append-only logs. Never mutate entries — only append.
-
-export interface LessonRead { lessonId: string; minutes: number; at: string }
-export interface QuizAttempt { sectionId: string; score: number; correct: number; total: number; at: string }
-
-const READS_KEY = 'amde_reads'
-const ATTEMPTS_KEY = 'amde_attempts'
-
-function load<T>(key: string): T[] {
-  try { return JSON.parse(localStorage.getItem(key) ?? '[]') } catch { return [] }
-}
-function save(key: string, value: unknown) {
-  localStorage.setItem(key, JSON.stringify(value))
-}
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { passingScore } from '../data/learningFlow'
+import { toDay, type LessonRead, type QuizAttempt, type QuizDetails, type LessonCheckpoint } from '../data/progressStorage'
+import { Progress, type SyncStatus } from '../lib/Progress'
+import { useStore } from 'zustand'
+import { useAuthUser } from './AuthContext'
 
 // ─── Derivations ───────────────────────────────────────────────────────────────
-
-function toDay(iso: string) { return iso.slice(0, 10) }
 
 function computeStreak(reads: LessonRead[], attempts: QuizAttempt[]): number {
   const days = new Set([
@@ -50,7 +37,7 @@ function computeStreak(reads: LessonRead[], attempts: QuizAttempt[]): number {
 function computeXP(reads: LessonRead[], attempts: QuizAttempt[]): number {
   const uniqueLessons = new Set(reads.map((r) => r.lessonId)).size
   const attemptXP = attempts
-    .filter((a) => a.score >= 70)
+    .filter((a) => a.score >= passingScore)
     .reduce((sum, a) => sum + Math.floor(a.score / 2), 0)
   return uniqueLessons * 10 + attemptXP
 }
@@ -60,16 +47,16 @@ export interface WeekDay { label: string; mins: number; today: boolean }
 function computeWeeklyMins(reads: LessonRead[], attempts: QuizAttempt[]): WeekDay[] {
   const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
   const now = new Date()
-  const dow = now.getDay() // 0=Sun
+  const dow = now.getUTCDay() // 0=Sun
   const mondayOffset = dow === 0 ? -6 : 1 - dow
 
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now)
-    d.setDate(d.getDate() + mondayOffset + i)
+    d.setUTCDate(d.getUTCDate() + mondayOffset + i)
     const dayStr = d.toISOString().slice(0, 10)
     const readMins = reads.filter((r) => toDay(r.at) === dayStr).reduce((s, r) => s + r.minutes, 0)
     const quizMins = attempts.filter((a) => toDay(a.at) === dayStr).length * 5
-    return { label: labels[d.getDay()], mins: readMins + quizMins, today: dayStr === toDay(now.toISOString()) }
+    return { label: labels[d.getUTCDay()], mins: readMins + quizMins, today: dayStr === toDay(now.toISOString()) }
   })
 }
 
@@ -86,52 +73,70 @@ function bestScoresBySection(attempts: QuizAttempt[]): Map<string, number> {
 export interface ProgressValue {
   readLessons: string[]
   completedSections: string[]
+  attemptedSections: string[]
+  bestScores: ReadonlyMap<string, number>
+  recentActivity: LessonRead | QuizAttempt | undefined
   streak: number
   xp: number
   weeklyMins: WeekDay[]
+  addProgress: Progress['addProgress']
   markLessonRead: (lessonId: string, minutes: number) => void
-  recordAttempt: (sectionId: string, score: number, correct: number, total: number) => void
-  clearProgress: () => void
+  recordAttempt: (sectionId: string, score: number, correct: number, total: number, details: QuizDetails) => void
+  checkpoints: ReadonlyMap<string, LessonCheckpoint>
+  quizAttempts: QuizAttempt[]
+  historyReady: boolean
+  saveCheckpoint: (lessonId: string, screenId: string) => void
+  syncStatus: SyncStatus
+  storageUnavailable: boolean
+  retrySync: () => void
+  hasGuestProgress: boolean
+  importGuestProgress: () => void
 }
 
 const Ctx = createContext<ProgressValue | null>(null)
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [reads, setReads] = useState<LessonRead[]>(() => load(READS_KEY))
-  const [attempts, setAttempts] = useState<QuizAttempt[]>(() => load(ATTEMPTS_KEY))
+  const user = useAuthUser()
+  if (user === undefined) return <p role="status" style={{ padding: 24 }}>Loading Amde…</p>
+  return <ProgressSession key={user?.id ?? 'guest'} userId={user?.id}>{children}</ProgressSession>
+}
 
-  const value = useMemo<ProgressValue>(() => {
+function ProgressSession({ children, userId }: { children: ReactNode; userId?: string }) {
+  const [progress] = useState(() => new Progress(userId))
+  useEffect(() => progress.start(), [progress])
+  const { events, status, historyReady, storageUnavailable, hasGuestProgress } = useStore(progress.store)
+
+  const stats = useMemo(() => {
+    const reads = events.filter((event) => 'lessonId' in event)
+    const attempts = events.filter((event) => 'sectionId' in event)
     const best = bestScoresBySection(attempts)
     return {
       readLessons: [...new Set(reads.map((r) => r.lessonId))],
-      completedSections: [...best.entries()].filter(([, s]) => s >= 70).map(([id]) => id),
+      completedSections: [...best.entries()].filter(([, s]) => s >= passingScore).map(([id]) => id),
+      attemptedSections: [...best.keys()],
+      bestScores: best,
+      recentActivity: events.filter((event) => 'lessonId' in event || 'sectionId' in event).at(-1),
+      checkpoints: new Map(events.filter((event) => 'checkpointLessonId' in event).map((event) => [event.checkpointLessonId, event])),
+      quizAttempts: attempts,
       streak: computeStreak(reads, attempts),
       xp: computeXP(reads, attempts),
       weeklyMins: computeWeeklyMins(reads, attempts),
-      markLessonRead(lessonId, minutes) {
-        setReads((prev) => {
-          const today = toDay(new Date().toISOString())
-          if (prev.some((r) => r.lessonId === lessonId && toDay(r.at) === today)) return prev
-          const next = [...prev, { lessonId, minutes, at: new Date().toISOString() }]
-          save(READS_KEY, next)
-          return next
-        })
-      },
-      recordAttempt(sectionId, score, correct, total) {
-        setAttempts((prev) => {
-          const next = [...prev, { sectionId, score, correct, total, at: new Date().toISOString() }]
-          save(ATTEMPTS_KEY, next)
-          return next
-        })
-      },
-      clearProgress() {
-        localStorage.removeItem(READS_KEY)
-        localStorage.removeItem(ATTEMPTS_KEY)
-        setReads([])
-        setAttempts([])
-      },
     }
-  }, [reads, attempts])
+  }, [events])
+
+  const value: ProgressValue = {
+    ...stats,
+    addProgress: progress.addProgress,
+    markLessonRead: progress.markLessonRead,
+    recordAttempt: progress.recordAttempt,
+    saveCheckpoint: progress.saveCheckpoint,
+    historyReady,
+    syncStatus: status,
+    storageUnavailable,
+    retrySync: progress.sync,
+    hasGuestProgress,
+    importGuestProgress: progress.importGuestProgress,
+  }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

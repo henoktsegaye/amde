@@ -1,32 +1,35 @@
-import { Link, useParams } from 'react-router-dom'
-import { aiEngineering } from '../data/content'
+import { Link, useLocation } from 'react-router-dom'
+import type { Subject } from '../data/content'
+import { getPathProgress, getSectionStep, isSectionComplete, sectionHref } from '../data/learningFlow'
 import { useProgress } from '../context/ProgressContext'
 import { ProgressRing } from './ProgressRing'
 
-export function SubjectTree() {
-  const { nodeId: activeNodeId, sectionId: activeSectionId, lessonId: activeLessonId } = useParams()
-  const { completedSections, readLessons } = useProgress()
-  const accent = aiEngineering.accent
-  const totalSections = aiEngineering.nodes.reduce((n, nd) => n + nd.sections.length, 0)
-  const pct = totalSections > 0 ? Math.round((completedSections.length / totalSections) * 100) : 0
+export function SubjectTree({ subject }: { subject: Subject }) {
+  const { pathname } = useLocation()
+  const [, , activeNodeId, activeSectionId, activeLessonId] = pathname.split('/')
+  const progress = useProgress()
+  const { readLessons } = progress
+  const accent = subject.accent
+  const { total: totalSections, done, pct } = getPathProgress(subject, progress)
 
   return (
-    <div style={{ width: 260, borderRight: '1px solid #ECECF0', display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0, background: '#fff' }}>
+    <aside style={{ width: 260, borderRight: '1px solid #ECECF0', display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0, position: 'sticky', top: 0, height: '100dvh', background: '#fff' }}>
       {/* Subject header */}
       <div style={{ padding: '20px 16px 12px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #ECECF0' }}>
         <ProgressRing pct={pct} size={40} stroke={4} accent={accent} label={`${pct}%`} />
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#18181B' }}>{aiEngineering.title}</div>
-          <div style={{ fontSize: 12, color: '#6B6B76' }}>{completedSections.length}/{totalSections} sections done</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#18181B' }}>{subject.title}</div>
+          <div style={{ fontSize: 12, color: '#6B6B76' }}>{done}/{totalSections} sections done</div>
         </div>
       </div>
 
       {/* Tree — all nodes always visible */}
       <nav aria-label="Course structure" style={{ padding: '8px 0', flex: 1 }}>
-        {aiEngineering.nodes.map((node) => {
-          const nodeComplete = node.sections.every((s) => completedSections.includes(s.id))
-          const nodeStarted = node.sections.some((s) =>
-            s.lessons.some((l) => readLessons.includes(l.id)) || completedSections.includes(s.id)
+        {subject.nodes.map((node) => {
+          const doneSections = node.sections.filter((section) => isSectionComplete(section, progress)).length
+          const nodeComplete = node.sections.length > 0 && doneSections === node.sections.length
+          const nodeStarted = doneSections > 0 || node.sections.some((section) =>
+            section.lessons.some((lesson) => readLessons.includes(lesson.id))
           )
           const isActiveNode = node.id === activeNodeId
 
@@ -48,7 +51,7 @@ export function SubjectTree() {
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#18181B', flex: 1 }}>{node.title}</span>
                 {nodeStarted && !nodeComplete && (
                   <span style={{ fontSize: 10, fontWeight: 600, color: accent, letterSpacing: '0.04em' }}>
-                    {node.sections.filter((s) => completedSections.includes(s.id)).length}/{node.sections.length}
+                    {doneSections}/{node.sections.length}
                   </span>
                 )}
               </div>
@@ -56,8 +59,12 @@ export function SubjectTree() {
               {/* Sections + lessons — always expanded */}
               <div style={{ marginLeft: 28, paddingLeft: 16, borderLeft: `2px solid ${isActiveNode ? `${accent}40` : '#ECECF0'}` }}>
                 {node.sections.map((section) => {
-                  const sectionDone = completedSections.includes(section.id)
-                  const isActiveSection = section.id === activeSectionId
+                  const sectionDone = isSectionComplete(section, progress)
+                  const isActiveSection = isActiveNode && section.id === activeSectionId
+                  const step = getSectionStep(subject, node, section, progress)
+                  const quizReady = sectionDone || step?.kind === 'quiz'
+                  const isActiveQuiz = isActiveSection && activeLessonId === 'quiz'
+                  const base = sectionHref(subject.id, node.id, section.id)
 
                   return (
                     <div key={section.id} style={{ marginBottom: 2 }}>
@@ -79,13 +86,13 @@ export function SubjectTree() {
 
                       {/* Lessons */}
                       {section.lessons.map((lesson) => {
-                        const isCurrentLesson = lesson.id === activeLessonId && section.id === activeSectionId
+                        const isCurrentLesson = lesson.id === activeLessonId && isActiveSection
                         const lessonRead = readLessons.includes(lesson.id)
 
                         return (
                           <Link
                             key={lesson.id}
-                            to={`/ai-engineering/${node.id}/${section.id}/${lesson.id}`}
+                            to={`${base}/${lesson.id}`}
                             aria-current={isCurrentLesson ? 'page' : undefined}
                             style={{
                               display: 'flex', alignItems: 'center', gap: 8,
@@ -110,13 +117,17 @@ export function SubjectTree() {
                       })}
 
                       {/* Quiz row */}
-                      <Link
-                        to={`/ai-engineering/${node.id}/${section.id}/quiz`}
+                      {section.quiz.questions.length > 0 && <Link
+                        aria-disabled={!quizReady || undefined}
+                        aria-current={isActiveQuiz ? 'page' : undefined}
+                        title={quizReady ? undefined : 'Finish the section lessons first'}
+                        onClick={(event) => { if (!quizReady) event.preventDefault() }}
+                        to={`${base}/quiz`}
                         style={{
                           display: 'flex', alignItems: 'center', gap: 8,
                           minHeight: 34, padding: '0 8px', borderRadius: 6,
                           fontSize: 12, color: '#6B6B76', marginLeft: 6,
-                          background: activeSectionId === section.id && activeLessonId === 'quiz' ? `${accent}18` : 'transparent',
+                          background: isActiveQuiz ? `${accent}18` : 'transparent',
                         }}
                       >
                         {sectionDone ? (
@@ -125,7 +136,7 @@ export function SubjectTree() {
                           <span style={{ width: 12, flexShrink: 0 }} />
                         )}
                         <span style={{ color: sectionDone ? '#6B6B76' : '#18181B', fontWeight: 500 }}>Section quiz</span>
-                      </Link>
+                      </Link>}
                     </div>
                   )
                 })}
@@ -134,6 +145,6 @@ export function SubjectTree() {
           )
         })}
       </nav>
-    </div>
+    </aside>
   )
 }

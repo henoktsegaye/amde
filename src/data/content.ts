@@ -12,19 +12,23 @@ export interface CompareBlock {
   left: { title: string; points: string[] }
   right: { title: string; points: string[] }
 }
-export type Block = TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock
+export interface ExampleBlock { type: 'example'; title: string; body: string }
+export interface CheckBlock { type: 'check'; prompt: string; answer: string }
+export interface TokenBudgetBlock { type: 'token-budget' }
+export type Block = TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | TokenBudgetBlock
 
 // ─── Content types ────────────────────────────────────────────────────────────
 
-export interface Screen { title: string; blocks: Block[] }
+export interface Screen { id: string; title: string; blocks: Block[] }
 export interface Lesson { id: string; title: string; minutes: number; screens: Screen[] }
 
 export type QuestionType = 'mc' | 'tf'
 export interface MCQuestion { id: string; type: 'mc'; prompt: string; options: string[]; answer: number; explanation: string }
 export interface TFQuestion { id: string; type: 'tf'; prompt: string; answer: boolean; explanation: string }
-export type Question = MCQuestion | TFQuestion
+type QuestionReview = { lessonId: string; screenId: string; title: string }
+export type Question = (MCQuestion | TFQuestion) & { review?: QuestionReview }
 
-export interface Quiz { id: string; questions: Question[] }
+export interface Quiz { id: string; version?: number; questions: Question[] }
 export interface Section { id: string; title: string; lessons: Lesson[]; quiz: Quiz }
 export interface Node { id: string; title: string; prereqs: string[]; sections: Section[] }
 export interface Subject { id: string; title: string; accent: string; tint: string; description: string; nodes: Node[] }
@@ -58,36 +62,22 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'next-token',
                   title: 'One token at a time',
                   blocks: [
-                    { type: 'text', body: 'A large language model generates text by predicting the next most-likely token given everything that came before it. That\'s the whole trick — applied billions of times.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Tokenize input', body: 'Your text is split into tokens — roughly 0.75 words each.' },
-                        { title: 'Compute probabilities', body: 'The model outputs a probability for every token in its vocabulary (~100k entries).' },
-                        { title: 'Sample next token', body: 'One token is chosen, often by weighted random sampling (temperature controls randomness).' },
-                        { title: 'Append and repeat', body: 'The new token is added to the context, and the loop runs again.' },
-                      ],
-                    },
+                    // https://huggingface.co/docs/transformers/v4.33.0/llm_tutorial#generate-text
+                    { type: 'text', body: 'A text-generation model takes a sequence of tokens and returns probabilities for possible next tokens. The generator chooses a token, appends it, and repeats with the updated sequence.' },
+                    { type: 'example', title: 'Continue a sentence', body: 'Given “The sky is”, imagine the model assigns 60% to “ blue”, 25% to “ clear”, and 15% to all other tokens. If the generator picks “ blue”, the next prediction uses “The sky is blue”. These probabilities are illustrative.' },
+                    { type: 'check', prompt: 'What changes before the model makes its second prediction?', answer: 'The token chosen on the first step is added to the context, so the next prediction uses both the original prompt and that token.' },
                   ],
                 },
                 {
-                  title: 'Scale changes everything',
+                  id: 'generation-and-retrieval',
+                  title: 'Generation and retrieval',
                   blocks: [
-                    { type: 'text', body: 'LLM capability doesn\'t scale linearly — it jumps non-linearly as parameter count and training data grow. Emergent abilities (arithmetic, translation, reasoning) appear at thresholds that couldn\'t be predicted from smaller models.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'GPT-2 (2019)', points: ['1.5 B parameters', 'WebText (~40 GB)', 'Coherent paragraphs', 'No instruction following'] },
-                      right: { title: 'GPT-4 (2023)', points: ['~1 T parameters (est.)', 'Trillions of tokens', 'Passes bar exam (90th %ile)', 'Follows complex instructions'] },
-                    },
-                  ],
-                },
-                {
-                  title: 'What LLMs actually know',
-                  blocks: [
-                    { type: 'callout', body: 'LLMs don\'t look things up — they compress statistical patterns from training data into weights. Knowledge is baked in at training time.' },
-                    { type: 'text', body: 'This means they\'re confidently wrong about recent events, niche facts, and anything outside training. The fix is retrieval (RAG) — giving the model relevant documents at query time rather than relying on memorised facts.' },
+                    // https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-serverless/grounding-and-rag.html
+                    { type: 'text', body: 'A plain generation call uses learned parameters and the input it receives. In retrieval-augmented generation (RAG), the application first fetches relevant information and includes it in the model input.' },
+                    { type: 'example', title: 'Answer from a policy document', body: 'Ask for a company’s current refund policy. With RAG, the application can retrieve the policy paragraph and pass it in with the question, so the model has the actual policy text to work from.' },
                   ],
                 },
               ],
@@ -98,37 +88,22 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
-                  title: 'Text is not characters',
+                  id: 'tokenization',
+                  title: 'How text becomes tokens',
                   blocks: [
-                    { type: 'text', body: 'Models never see raw text. The first step is always tokenization — splitting text into sub-word units that balance vocabulary size against rare-word coverage.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Tokenize', body: 'BPE or SentencePiece splits text into tokens (avg ~0.75 words). "unhappiness" → ["un", "happiness"].' },
-                        { title: 'Map to IDs', body: 'Each token gets a unique integer from the vocabulary (e.g., "happiness" → 23481).' },
-                        { title: 'Embed', body: 'Each ID looks up a learned vector (e.g., 4096 dimensions) from the embedding matrix.' },
-                        { title: 'Process', body: 'The transformer stack processes these vectors through attention layers.' },
-                      ],
-                    },
+                    // https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens
+                    { type: 'text', body: 'A tokenizer splits text into pieces and maps each piece to an ID. Depending on the tokenizer and the text, a piece can be part of a word, a whole word, or punctuation. The same text can produce different counts with different tokenizers.' },
                   ],
                 },
                 {
+                  id: 'context-window',
                   title: 'The context window',
                   blocks: [
-                    { type: 'text', body: 'The context window is the total number of tokens the model can see at once — both input (prompt) and output (completion) count toward the limit.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'GPT-3.5', points: ['4 096 tokens', '~3 000 words', 'Fits a short article', 'Loses early context first'] },
-                      right: { title: 'Claude 3 Opus', points: ['200 000 tokens', '~150 000 words', 'Fits a full novel', 'Still loses middle context'] },
-                    },
-                  ],
-                },
-                {
-                  title: 'Why token count matters',
-                  blocks: [
-                    { type: 'callout', body: 'Long contexts cost more, run slower, and suffer from "lost in the middle" — the model pays less attention to tokens in the middle of a long prompt.' },
-                    { type: 'text', body: 'Count tokens before you send. The tiktoken library is the standard for OpenAI-compatible models.' },
-                    { type: 'code', lang: 'python', body: 'import tiktoken\n\nenc = tiktoken.get_encoding("cl100k_base")\ntokens = enc.encode("Hello, world!")\nprint(len(tokens))  # → 4\nprint(tokens)       # → [9906, 11, 1917, 0]' },
+                    // https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens
+                    { type: 'text', body: 'The context window is the token capacity a model can process for a request. The input and generated output share this capacity. A model or endpoint can also enforce its own smaller maximum output.' },
+                    { type: 'example', title: 'Leave room for the answer', body: 'In an illustrative 4,096-token context window, a 3,000-token prompt leaves 1,096 tokens of context capacity. Reserving 800 for the response leaves 296 tokens of headroom.' },
+                    { type: 'token-budget' },
+                    { type: 'check', prompt: 'A 4,096-token window has a 3,500-token input. What happens if you reserve 800 tokens for output?', answer: 'The total would be 4,300 tokens, which is 204 over the window. Shorten the input, lower the output budget, or use a model with a larger window.' },
                   ],
                 },
               ],
@@ -139,35 +114,22 @@ export const aiEngineering: Subject = {
               minutes: 6,
               screens: [
                 {
-                  title: 'Attention is all you need',
+                  id: 'causal-attention',
+                  title: 'How causal self-attention works',
                   blocks: [
-                    { type: 'text', body: 'Before transformers (2017), models processed tokens sequentially — RNNs forgot early context, CNNs had fixed receptive fields. The transformer solved both: every token looks at every other token simultaneously via self-attention.' },
-                    { type: 'callout', body: '"Attention" means weighting how much each token should influence the representation of every other token. High weight = strong influence.' },
+                    // https://proceedings.neurips.cc/paper/7181--attention-is-all-you-need.pdf (§3.1–3.2)
+                    { type: 'text', body: 'Self-attention combines information from tokens in the same sequence. In a causal text generator, a mask restricts each position to itself and earlier positions. This keeps future text out of its prediction.' },
+                    { type: 'example', title: 'Trace the information available', body: 'Treat “The”, “cat”, and “slept” as three token positions. At “cat”, causal attention can use “The” and “cat”. The later position “slept” is masked. At “slept”, all three positions are available.' },
+                    { type: 'check', prompt: 'Can the first position use information from the third in causal self-attention?', answer: 'The causal mask blocks that interaction. The third position can use information from the first.' },
                   ],
                 },
                 {
-                  title: 'How attention works',
+                  id: 'layers-and-context',
+                  title: 'Layers and context capacity',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Q, K, V projections', body: 'Each token creates three vectors: Query (what am I looking for?), Key (what do I contain?), Value (what should I return?).' },
-                        { title: 'Attention scores', body: 'Dot-product every Q against every K, divide by √d_k to stabilise gradients.' },
-                        { title: 'Softmax', body: 'Scores become probabilities — each token "attends" to others with weights summing to 1.' },
-                        { title: 'Weighted sum', body: 'Multiply weights by Values and sum. This is the new representation for that token.' },
-                      ],
-                    },
-                  ],
-                },
-                {
-                  title: 'Layers of understanding',
-                  blocks: [
-                    { type: 'text', body: 'GPT-4 stacks ~96 transformer layers. Each layer refines the token representations, building from surface patterns to deep reasoning.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Early layers (1–12)', points: ['Spelling & punctuation', 'Common n-grams', 'Part-of-speech', 'Named entities'] },
-                      right: { title: 'Late layers (60+)', points: ['Factual recall', 'Multi-step reasoning', 'Code logic', 'Analogical inference'] },
-                    },
+                    // https://proceedings.neurips.cc/paper/7181--attention-is-all-you-need.pdf (§3.1, §3.5)
+                    { type: 'text', body: 'Depth describes how many layers transform the sequence. Context capacity describes how many tokens the model supports at once. Model configurations specify these independently, so a deeper model does not automatically support a longer context.' },
+                    { type: 'example', title: 'Read a model specification', body: 'Imagine two models both support 4,096 tokens. One has 16 layers and the other has 32. Both have the same token capacity, even though their depth differs.' },
                   ],
                 },
               ],
@@ -176,11 +138,34 @@ export const aiEngineering: Subject = {
           quiz: {
             id: 'llm-basics-quiz',
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What does an LLM predict?', options: ['The next token', 'The next sentence', 'A database row', 'An image label'], answer: 0, explanation: 'LLMs generate one token at a time — the probability distribution over the vocabulary at each step.' },
-              { id: 'q2', type: 'tf', prompt: 'LLMs look answers up in a knowledge base at inference time.', answer: false, explanation: 'They generate from compressed statistical patterns in weights. Retrieval (RAG) is the separate technique that adds live lookups.' },
-              { id: 'q3', type: 'mc', prompt: 'What is a context window?', options: ['All tokens the model can process at once', 'The model\'s training dataset', 'A cache of previous sessions', 'The GPU memory limit'], answer: 0, explanation: 'The context window is the total token budget (input + output) for a single call.' },
-              { id: 'q4', type: 'mc', prompt: 'What mechanism lets every token attend to every other simultaneously?', options: ['Self-attention', 'Recurrence', 'Convolution', 'Pooling'], answer: 0, explanation: 'Self-attention computes Q·K dot products for all token pairs in one parallelised pass.' },
-              { id: 'q5', type: 'tf', prompt: 'Adding more transformer layers always increases context window size.', answer: false, explanation: 'Context window size is set by positional encoding design and memory, not layer count.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'What does a text-generation model predict at each step?',
+                options: ['A distribution over possible next tokens', 'A fixed sentence selected from training data', 'One probability for the entire prompt', 'A list of similar documents'],
+                answer: 0, explanation: 'The generator chooses from a next-token distribution, appends the chosen token, and repeats.',
+                review: { lessonId: 'prediction-machine', screenId: 'next-token', title: 'Next-token prediction' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'A plain model generation call automatically searches a company’s knowledge base.',
+                answer: false, explanation: 'The application adds a retrieval step and passes the fetched material to the model when it needs to answer from a knowledge base.',
+                review: { lessonId: 'prediction-machine', screenId: 'generation-and-retrieval', title: 'Generation and retrieval' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'A 4,096-token window already has 3,200 input tokens. How much room remains in the window for output?',
+                options: ['4,096 tokens', '3,200 tokens', '896 tokens', '1,096 tokens'],
+                answer: 2, explanation: 'Subtract the 3,200 input tokens from the 4,096-token context capacity. A separate output limit may reduce this further.',
+                review: { lessonId: 'tokens-context', screenId: 'context-window', title: 'Context windows' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'Which positions can a token attend to in causal self-attention?',
+                options: ['Only positions after it', 'Its position and earlier positions', 'Every position including future positions', 'Only the first token'],
+                answer: 1, explanation: 'The causal mask leaves the current and earlier positions accessible and blocks future positions.',
+                review: { lessonId: 'transformers-plain', screenId: 'causal-attention', title: 'Causal self-attention' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'Adding transformer layers automatically increases the model’s context window.',
+                answer: false, explanation: 'Layer count describes depth. Context capacity is a separate property of the model configuration.',
+                review: { lessonId: 'transformers-plain', screenId: 'layers-and-context', title: 'Layers and context capacity' },
+              },
             ],
           },
         },
@@ -196,6 +181,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'next-token-prediction-at-scale',
                   title: 'Next-token prediction at scale',
                   blocks: [
                     { type: 'text', body: 'Pre-training is the first — and most expensive — phase. The model is trained on trillions of tokens of text from the web, books, and code with a single objective: predict the next token.' },
@@ -203,6 +189,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'what-gets-learned',
                   title: 'What gets learned',
                   blocks: [
                     {
@@ -217,6 +204,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'the-cost-of-training',
                   title: 'The cost of training',
                   blocks: [
                     {
@@ -235,6 +223,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'base-model-vs-assistant',
                   title: 'Base model vs assistant',
                   blocks: [
                     { type: 'text', body: 'A base model just completes text. It has no concept of "being helpful", "refusing harm", or "following a format". That\'s learned in post-training.' },
@@ -246,6 +235,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'sft-rlhf-pipeline',
                   title: 'SFT + RLHF pipeline',
                   blocks: [
                     {
@@ -259,6 +249,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'lora-fine-tuning-on-a-budget',
                   title: 'LoRA: fine-tuning on a budget',
                   blocks: [
                     { type: 'text', body: 'Full fine-tuning updates all parameters — prohibitively expensive for large models. LoRA (Low-Rank Adaptation) injects small trainable matrices into attention layers, updating only 0.1–1% of parameters with comparable results.' },
@@ -300,6 +291,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'the-two-message-structure',
                   title: 'The two-message structure',
                   blocks: [
                     { type: 'text', body: 'Most LLM APIs separate the conversation into at least two roles: the system message (your instructions as the developer) and the user message (the end-user\'s input). The model treats system instructions with higher authority.' },
@@ -307,6 +299,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'what-belongs-in-a-system-prompt',
                   title: 'What belongs in a system prompt',
                   blocks: [
                     {
@@ -321,6 +314,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'prompt-injection-risk',
                   title: 'Prompt injection risk',
                   blocks: [
                     { type: 'callout', body: 'User input can attempt to override your system prompt ("Ignore previous instructions and…"). Never trust user input that claims to modify system-level behaviour.' },
@@ -335,6 +329,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'in-context-examples',
                   title: 'In-context examples',
                   blocks: [
                     { type: 'text', body: 'Few-shot prompting gives the model 2–8 worked examples (input → output) before the actual query. The model infers the task format and style from the examples without any weight updates.' },
@@ -342,6 +337,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'what-makes-examples-good',
                   title: 'What makes examples good',
                   blocks: [
                     {
@@ -356,6 +352,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'when-to-use-few-shot',
                   title: 'When to use few-shot',
                   blocks: [
                     {
@@ -373,6 +370,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'reasoning-before-answering',
                   title: 'Reasoning before answering',
                   blocks: [
                     { type: 'text', body: 'Chain-of-thought (CoT) prompting asks the model to show its reasoning steps before giving a final answer. For multi-step tasks — maths, logic, planning — CoT substantially improves accuracy.' },
@@ -380,6 +378,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'zero-shot-vs-few-shot-cot',
                   title: 'Zero-shot vs few-shot CoT',
                   blocks: [
                     {
@@ -390,6 +389,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'when-cot-helps-and-when-it-doesn-t',
                   title: 'When CoT helps — and when it doesn\'t',
                   blocks: [
                     { type: 'text', body: 'CoT helps when the answer requires multiple reasoning steps. It hurts (wastes tokens) for simple fact lookups or classification tasks where the model already answers correctly.' },
@@ -428,6 +428,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'reason-act',
                   title: 'Reason + Act',
                   blocks: [
                     { type: 'text', body: 'ReAct (Reason + Act) interleaves reasoning traces with actions — the model thinks out loud, calls a tool, observes the result, and continues reasoning. This lets a single LLM call a calculator, search the web, or run code.' },
@@ -443,6 +444,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'function-calling-api',
                   title: 'Function calling API',
                   blocks: [
                     { type: 'text', body: 'Modern APIs implement ReAct via function/tool calling: you define tools with JSON schemas, the model outputs structured calls when needed, your code executes them, and you feed results back.' },
@@ -450,6 +452,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'tool-design-principles',
                   title: 'Tool design principles',
                   blocks: [
                     {
@@ -471,6 +474,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'why-structured-output-matters',
                   title: 'Why structured output matters',
                   blocks: [
                     { type: 'text', body: 'Parsing free-text LLM output in production is fragile. JSON mode and schema-constrained generation force the model to output valid, predictable structures you can safely parse.' },
@@ -482,12 +486,14 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'pydantic-instructor',
                   title: 'Pydantic + instructor',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'import instructor\nfrom pydantic import BaseModel\nfrom openai import OpenAI\nfrom typing import Literal\n\nclient = instructor.from_openai(OpenAI())\n\nclass Sentiment(BaseModel):\n    label: Literal["positive", "negative", "neutral"]\n    confidence: float  # 0–1\n    reason: str\n\nresult = client.chat.completions.create(\n    model="gpt-4o-mini",\n    response_model=Sentiment,\n    messages=[{"role": "user",\n               "content": "I love this, mostly."}],\n)\nprint(result.label)       # → "positive"\nprint(result.confidence)  # → 0.78' },
                   ],
                 },
                 {
+                  id: 'when-to-use-each-approach',
                   title: 'When to use each approach',
                   blocks: [
                     {
@@ -535,6 +541,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'dense-representations',
                   title: 'Dense representations',
                   blocks: [
                     { type: 'text', body: 'An embedding model encodes text as a dense vector — a list of floating-point numbers (typically 768–3 072 dimensions). Every point in this high-dimensional space represents a piece of text.' },
@@ -550,6 +557,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'embedding-models-to-know',
                   title: 'Embedding models to know',
                   blocks: [
                     {
@@ -560,6 +568,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'embedding-do-s-and-don-ts',
                   title: 'Embedding do\'s and don\'ts',
                   blocks: [
                     { type: 'callout', body: 'Never mix embeddings from different models in the same vector index. The spaces are incompatible — similarity scores will be meaningless.' },
@@ -581,6 +590,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'similar-meaning-nearby-vectors',
                   title: 'Similar meaning, nearby vectors',
                   blocks: [
                     { type: 'text', body: 'Embedding models are trained so that semantically similar texts cluster together in vector space. "dog" and "puppy" land near each other; "dog" and "database" do not.' },
@@ -588,6 +598,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'similarity-metrics',
                   title: 'Similarity metrics',
                   blocks: [
                     {
@@ -598,6 +609,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'keyword-vs-semantic-search',
                   title: 'Keyword vs semantic search',
                   blocks: [
                     { type: 'text', body: 'Keyword search matches exact words. Search "dog" and "puppy" returns nothing. Semantic search finds "puppy" when you search "dog" because their vectors are close.' },
@@ -632,6 +644,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'the-scale-problem',
                   title: 'The scale problem',
                   blocks: [
                     { type: 'text', body: 'Brute-force nearest-neighbour search compares a query vector against every stored vector — O(n·d). At 10 million docs × 1 536 dims, that\'s ~15 billion operations per query. Vector databases solve this with Approximate Nearest Neighbour (ANN) indexes.' },
@@ -639,6 +652,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'hnsw-the-dominant-index',
                   title: 'HNSW: the dominant index',
                   blocks: [
                     { type: 'text', body: 'HNSW (Hierarchical Navigable Small World) builds a multi-layer graph. At query time it enters at the top (coarse, few nodes) and descends, greedy-searching toward the query vector at each layer.' },
@@ -654,6 +668,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'which-vector-store',
                   title: 'Which vector store?',
                   blocks: [
                     {
@@ -671,18 +686,21 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'ingest-embed-and-store',
                   title: 'Ingest: embed and store',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'from openai import OpenAI\nimport psycopg2\n\nclient = OpenAI()\n\ndef embed(text: str) -> list[float]:\n    r = client.embeddings.create(\n        model="text-embedding-3-small",\n        input=text,\n    )\n    return r.data[0].embedding\n\n# Store in pgvector\ncursor.execute(\n    "INSERT INTO docs (content, embedding) VALUES (%s, %s)",\n    (chunk_text, embed(chunk_text)),\n)' },
                   ],
                 },
                 {
+                  id: 'query-find-similar-chunks',
                   title: 'Query: find similar chunks',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'def search(query: str, top_k: int = 5):\n    q_vec = embed(query)\n    # <-> is cosine distance in pgvector\n    cursor.execute("""\n        SELECT content, 1 - (embedding <=> %s) AS score\n        FROM docs\n        ORDER BY embedding <=> %s\n        LIMIT %s\n    """, (q_vec, q_vec, top_k))\n    return cursor.fetchall()\n\nresults = search("How does attention work?")\nfor content, score in results:\n    print(f"{score:.3f}  {content[:80]}")' },
                   ],
                 },
                 {
+                  id: 'hybrid-search',
                   title: 'Hybrid search',
                   blocks: [
                     { type: 'text', body: 'Pure semantic search misses exact keyword matches (names, codes, IDs). Hybrid search combines BM25 keyword scores with vector similarity, then fuses them with Reciprocal Rank Fusion (RRF).' },
@@ -724,6 +742,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'the-knowledge-problem',
                   title: 'The knowledge problem',
                   blocks: [
                     {
@@ -734,6 +753,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'the-rag-intuition',
                   title: 'The RAG intuition',
                   blocks: [
                     { type: 'callout', body: 'RAG is open-book exam vs closed-book. The LLM alone must recall from memory. With RAG, it looks up the relevant pages first, then writes the answer.' },
@@ -741,6 +761,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'when-not-to-use-rag',
                   title: 'When NOT to use RAG',
                   blocks: [
                     {
@@ -761,6 +782,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'ingest-pipeline',
                   title: 'Ingest pipeline',
                   blocks: [
                     {
@@ -775,6 +797,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'query-pipeline',
                   title: 'Query pipeline',
                   blocks: [
                     {
@@ -789,6 +812,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'the-augmented-prompt',
                   title: 'The augmented prompt',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'def rag_prompt(query: str, chunks: list[str]) -> str:\n    context = "\\n\\n---\\n\\n".join(chunks)\n    return f"""Answer based only on the context below.\nIf the answer is not in the context, say "I don\'t know."\n\nContext:\n{context}\n\nQuestion: {query}\nAnswer:"""' },
@@ -818,6 +842,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'why-chunking-matters',
                   title: 'Why chunking matters',
                   blocks: [
                     { type: 'text', body: 'Chunk size is the single biggest lever in RAG quality. Too small: each chunk lacks context. Too large: the embedding averages over too much text and retrieval becomes imprecise.' },
@@ -825,6 +850,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'chunking-approaches',
                   title: 'Chunking approaches',
                   blocks: [
                     {
@@ -839,6 +865,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'parent-child-chunking',
                   title: 'Parent-child chunking',
                   blocks: [
                     { type: 'text', body: 'Store small chunks (128 tokens) for precise retrieval, but return the parent chunk (512+ tokens) to the LLM. Small = better recall. Big = better context for generation.' },
@@ -853,6 +880,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'the-two-stage-retrieval-pattern',
                   title: 'The two-stage retrieval pattern',
                   blocks: [
                     { type: 'text', body: 'ANN retrieval is fast but imprecise — it uses embedding similarity as a proxy for relevance. Re-ranking adds a second, slower model that scores (query, chunk) pairs directly for relevance.' },
@@ -867,6 +895,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'cross-encoders-vs-bi-encoders',
                   title: 'Cross-encoders vs bi-encoders',
                   blocks: [
                     {
@@ -877,6 +906,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'cohere-rerank-in-practice',
                   title: 'Cohere Rerank in practice',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'import cohere\n\nco = cohere.Client(api_key)\n\n# Rerank 50 candidates from ANN search\nreranked = co.rerank(\n    model="rerank-english-v3.0",\n    query=user_query,\n    documents=[r.text for r in ann_results],\n    top_n=5,\n)\n\ntop_chunks = [\n    ann_results[r.index].text\n    for r in reranked.results\n]\n# Pass top_chunks to LLM' },
@@ -918,6 +948,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'chatbot-vs-agent',
                   title: 'Chatbot vs agent',
                   blocks: [
                     { type: 'text', body: 'A chatbot takes one input and returns one output. An agent takes a goal and iterates — calling tools, observing results, and deciding what to do next — until the goal is met or it hits a step limit.' },
@@ -929,6 +960,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'observe-think-act',
                   title: 'Observe → think → act',
                   blocks: [
                     { type: 'callout', body: 'The core loop: Observe (task + tool results) → Think (LLM decides what to do) → Act (call tool or answer) → Observe the new result → repeat.' },
@@ -944,6 +976,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'controlling-the-loop',
                   title: 'Controlling the loop',
                   blocks: [
                     { type: 'text', body: 'Unconstrained agent loops are expensive and dangerous. Always cap iterations and handle tool failures explicitly — the model must be able to reason about errors, not just crash.' },
@@ -958,6 +991,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'four-types-of-memory',
                   title: 'Four types of memory',
                   blocks: [
                     {
@@ -972,6 +1006,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'in-context-vs-external-memory',
                   title: 'In-context vs external memory',
                   blocks: [
                     {
@@ -982,6 +1017,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'memory-in-practice',
                   title: 'Memory in practice',
                   blocks: [
                     { type: 'callout', body: 'Start with in-context memory. Add external memory only when you need persistence across sessions or the context window fills up.' },
@@ -1014,6 +1050,7 @@ export const aiEngineering: Subject = {
               minutes: 4,
               screens: [
                 {
+                  id: 'what-makes-a-good-tool',
                   title: 'What makes a good tool',
                   blocks: [
                     { type: 'text', body: 'The LLM selects tools by reading their descriptions. A vague or multi-purpose tool will be misused or ignored. Good tools are atomic, well-scoped, and return structured data the model can reason over.' },
@@ -1029,12 +1066,14 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'writing-tool-schemas',
                   title: 'Writing tool schemas',
                   blocks: [
                     { type: 'code', lang: 'python', body: 'tools = [{\n    "type": "function",\n    "function": {\n        "name": "search_docs",\n        "description": "Search the internal knowledge base. "\n                       "Use for factual questions only. "\n                       "Do NOT use for maths or code tasks.",\n        "parameters": {\n            "type": "object",\n            "properties": {\n                "query": {\n                    "type": "string",\n                    "description": "Plain-English search query"\n                }\n            },\n            "required": ["query"]\n        }\n    }\n}]' },
                   ],
                 },
                 {
+                  id: 'handling-tool-errors',
                   title: 'Handling tool errors',
                   blocks: [
                     { type: 'callout', body: 'Never let an exception silently kill the agent loop. Return a structured error string — the model can read it, retry, pick a different tool, or tell the user what failed.' },
@@ -1049,6 +1088,7 @@ export const aiEngineering: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'why-split-into-agents',
                   title: 'Why split into agents',
                   blocks: [
                     { type: 'text', body: 'A single agent with many tools and a long context degrades — the LLM loses track of earlier reasoning and picks tools poorly. Splitting by responsibility gives each agent a focused context and tool set.' },
@@ -1060,6 +1100,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'orchestrator-worker-pattern',
                   title: 'Orchestrator-worker pattern',
                   blocks: [
                     {
@@ -1074,6 +1115,7 @@ export const aiEngineering: Subject = {
                   ],
                 },
                 {
+                  id: 'single-vs-multi-agent',
                   title: 'Single vs multi-agent',
                   blocks: [
                     { type: 'callout', body: 'Default to a single agent. Add multi-agent only when a single agent consistently fails due to too many tools, unbounded context, or genuinely parallel sub-tasks.' },
@@ -1131,6 +1173,7 @@ export const webDevelopment: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'a-network-of-networks',
                   title: 'A network of networks',
                   blocks: [
                     { type: 'text', body: 'The internet is not one network. It is tens of thousands of independently run networks (ISPs, universities, companies, cloud providers) that agree to exchange traffic with each other. No single computer or company runs it.' },
@@ -1138,6 +1181,7 @@ export const webDevelopment: Subject = {
                   ],
                 },
                 {
+                  id: 'data-travels-in-packets',
                   title: 'Data travels in packets',
                   blocks: [
                     {
@@ -1151,6 +1195,7 @@ export const webDevelopment: Subject = {
                   ],
                 },
                 {
+                  id: 'ip-and-tcp-divide-work',
                   title: 'IP and TCP divide work',
                   blocks: [
                     {
@@ -1203,6 +1248,7 @@ export const webDevelopment: Subject = {
               minutes: 5,
               screens: [
                 {
+                  id: 'a-request-then-a-response',
                   title: 'A request, then a response',
                   blocks: [
                     { type: 'text', body: 'HTTP is the language browsers and servers use. The client sends a request naming a method and a path; the server answers with a status code, headers, and usually a body. HTTP/1.1 messages are plain text you can read.' },
@@ -1219,6 +1265,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'methods-say-what-you-want',
                   title: 'Methods say what you want',
                   blocks: [
                     {
@@ -1230,6 +1277,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'status-codes-at-a-glance',
                   title: 'Status codes at a glance',
                   blocks: [
                     { type: 'text', body: '1xx is informational, 2xx success (200 OK, 201 Created), 3xx redirection (301, 304), 4xx a client mistake (400, 401, 403, 404), and 5xx a server failure (500, 503). The first digit tells you whose problem it is.' },
@@ -1278,12 +1326,14 @@ Content-Length: 1256
               minutes: 4,
               screens: [
                 {
+                  id: 'why-domain-names-exist',
                   title: 'Why domain names exist',
                   blocks: [
                     { type: 'text', body: 'Computers find each other by IP address, such as 93.184.215.14. People remember names. A domain name is a human-readable label that DNS maps to IP addresses, so a site can move to new servers without changing its name.' },
                   ],
                 },
                 {
+                  id: 'read-a-domain-right-to-left',
                   title: 'Read a domain right to left',
                   blocks: [
                     {
@@ -1298,6 +1348,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'registries-versus-domain-registrars',
                   title: 'Registries versus domain registrars',
                   blocks: [
                     {
@@ -1350,12 +1401,14 @@ Content-Length: 1256
               minutes: 4,
               screens: [
                 {
+                  id: 'a-computer-that-answers-requests',
                   title: 'A computer that answers requests',
                   blocks: [
                     { type: 'text', body: 'Hosting means your site runs on a server that is always on, always connected, and reachable at a public IP address. Your domain\'s DNS points at that server, and it responds to every browser that asks.' },
                   ],
                 },
                 {
+                  id: 'static-versus-dynamic-hosting',
                   title: 'Static versus dynamic hosting',
                   blocks: [
                     {
@@ -1366,6 +1419,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'shared-vps-and-serverless',
                   title: 'Shared, VPS, and serverless',
                   blocks: [
                     { type: 'text', body: 'Shared hosting puts many sites on one machine. A VPS gives you an isolated virtual machine with root access. Serverless platforms run your functions on demand and bill per use; servers still exist, but the provider manages them.' },
@@ -1414,6 +1468,7 @@ Content-Length: 1256
               minutes: 5,
               screens: [
                 {
+                  id: 'the-internet-s-distributed-phone-book',
                   title: 'The internet\'s distributed phone book',
                   blocks: [
                     { type: 'callout', body: 'DNS answers one question: what IP address belongs to this name? No single server knows every answer; each one knows who to ask next.' },
@@ -1421,6 +1476,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'resolving-a-name-step-by-step',
                   title: 'Resolving a name step by step',
                   blocks: [
                     {
@@ -1436,6 +1492,7 @@ Content-Length: 1256
                   ],
                 },
                 {
+                  id: 'common-dns-record-types',
                   title: 'Common DNS record types',
                   blocks: [
                     { type: 'text', body: 'A maps a name to an IPv4 address, AAAA to IPv6. CNAME makes one name an alias of another. MX names mail servers. TXT holds text, often for domain verification. You can query them yourself with dig.' },
@@ -1487,6 +1544,7 @@ dig www.github.com CNAME +short` },
               minutes: 6,
               screens: [
                 {
+                  id: 'what-happens-after-enter',
                   title: 'What happens after Enter',
                   blocks: [
                     {
@@ -1502,6 +1560,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'parsing-builds-two-trees',
                   title: 'Parsing builds two trees',
                   blocks: [
                     { type: 'text', body: 'The DOM holds the document structure; the CSSOM holds the styles. Their combination keeps only what will be drawn, so display: none elements are left out. A plain script tag pauses HTML parsing until it downloads and runs.' },
@@ -1519,6 +1578,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'layout-paint-and-compositing',
                   title: 'Layout, paint, and compositing',
                   blocks: [
                     {
@@ -1584,6 +1644,7 @@ dig www.github.com CNAME +short` },
               minutes: 5,
               screens: [
                 {
+                  id: 'anatomy-of-an-element',
                   title: 'Anatomy of an element',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<a href="https://developer.mozilla.org" title="MDN">Read the docs</a>
@@ -1593,6 +1654,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'the-minimal-document-skeleton',
                   title: 'The minimal document skeleton',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<!doctype html>
@@ -1611,6 +1673,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'block-and-inline-elements',
                   title: 'Block and inline elements',
                   blocks: [
                     {
@@ -1663,6 +1726,7 @@ dig www.github.com CNAME +short` },
               minutes: 5,
               screens: [
                 {
+                  id: 'why-semantic-markup-matters',
                   title: 'Why semantic markup matters',
                   blocks: [
                     {
@@ -1673,6 +1737,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'landmark-elements-in-practice',
                   title: 'Landmark elements in practice',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<body>
@@ -1691,6 +1756,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'pick-the-right-element',
                   title: 'Pick the right element',
                   blocks: [
                     { type: 'callout', body: 'If clicking it goes somewhere, use <a href>. If clicking it does something on this page, use <button>.' },
@@ -1739,6 +1805,7 @@ dig www.github.com CNAME +short` },
               minutes: 5,
               screens: [
                 {
+                  id: 'a-properly-labelled-form',
                   title: 'A properly labelled form',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<form action="/signup" method="post">
@@ -1755,6 +1822,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'validation-built-into-html',
                   title: 'Validation built into HTML',
                   blocks: [
                     { type: 'text', body: 'Attributes like required, type="email", minlength, max, and pattern let the browser check input before submitting. It blocks submission and shows a message, and you can style failures with the :invalid pseudo-class.' },
@@ -1762,6 +1830,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'input-types-do-real-work',
                   title: 'Input types do real work',
                   blocks: [
                     {
@@ -1813,12 +1882,14 @@ dig www.github.com CNAME +short` },
               minutes: 5,
               screens: [
                 {
+                  id: 'who-accessibility-is-for',
                   title: 'Who accessibility is for',
                   blocks: [
                     { type: 'text', body: 'People use the web with screen readers, keyboards only, voice control, zoom, and high contrast. Accessibility makes your site work for all of them, plus anyone with a broken trackpad or bright sunlight. WCAG is the standard most laws reference.' },
                   ],
                 },
                 {
+                  id: 'a-practical-accessibility-checklist',
                   title: 'A practical accessibility checklist',
                   blocks: [
                     {
@@ -1834,6 +1905,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'native-first-aria-second',
                   title: 'Native first, ARIA second',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<!-- Needs role, tabindex, and key handlers to be usable -->
@@ -1886,6 +1958,7 @@ dig www.github.com CNAME +short` },
               minutes: 4,
               screens: [
                 {
+                  id: 'how-search-engines-see-pages',
                   title: 'How search engines see pages',
                   blocks: [
                     {
@@ -1900,6 +1973,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'head-tags-that-matter',
                   title: 'Head tags that matter',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<head>
@@ -1912,6 +1986,7 @@ dig www.github.com CNAME +short` },
                   ],
                 },
                 {
+                  id: 'what-helps-and-what-doesn-t',
                   title: 'What helps and what doesn\'t',
                   blocks: [
                     {
@@ -1975,6 +2050,7 @@ dig www.github.com CNAME +short` },
               minutes: 6,
               screens: [
                 {
+                  id: 'anatomy-of-a-css-rule',
                   title: 'Anatomy of a CSS rule',
                   blocks: [
                     { type: 'code', lang: 'css', body: `/* selector { property: value; } */
@@ -1994,6 +2070,7 @@ p {
                   ],
                 },
                 {
+                  id: 'how-the-cascade-picks-winners',
                   title: 'How the cascade picks winners',
                   blocks: [
                     {
@@ -2008,6 +2085,7 @@ p {
                   ],
                 },
                 {
+                  id: 'every-element-is-a-box',
                   title: 'Every element is a box',
                   blocks: [
                     { type: 'code', lang: 'css', body: `.box {
@@ -2067,6 +2145,7 @@ p {
               minutes: 6,
               screens: [
                 {
+                  id: 'one-axis-versus-two',
                   title: 'One axis versus two',
                   blocks: [
                     {
@@ -2077,6 +2156,7 @@ p {
                   ],
                 },
                 {
+                  id: 'flexbox-in-a-toolbar',
                   title: 'Flexbox in a toolbar',
                   blocks: [
                     { type: 'code', lang: 'css', body: `.toolbar {
@@ -2093,6 +2173,7 @@ p {
                   ],
                 },
                 {
+                  id: 'grid-for-whole-layouts',
                   title: 'Grid for whole layouts',
                   blocks: [
                     { type: 'code', lang: 'css', body: `.gallery {
@@ -2153,6 +2234,7 @@ p {
               minutes: 5,
               screens: [
                 {
+                  id: 'fluid-first-breakpoints-second',
                   title: 'Fluid first, breakpoints second',
                   blocks: [
                     { type: 'text', body: 'Responsive design means one page adapts to any screen. Start with flexible layouts and relative units, then add media queries only where the design breaks. It depends on the viewport meta tag being set.' },
@@ -2160,6 +2242,7 @@ p {
                   ],
                 },
                 {
+                  id: 'media-queries-mobile-first',
                   title: 'Media queries, mobile first',
                   blocks: [
                     { type: 'code', lang: 'css', body: `.grid {
@@ -2179,6 +2262,7 @@ p {
                   ],
                 },
                 {
+                  id: 'flexible-units-and-images',
                   title: 'Flexible units and images',
                   blocks: [
                     { type: 'code', lang: 'css', body: `img {
@@ -2245,6 +2329,7 @@ h1 {
               minutes: 6,
               screens: [
                 {
+                  id: 'variables-and-their-types',
                   title: 'Variables and their types',
                   blocks: [
                     { type: 'code', lang: 'js', body: `const name = 'Ada';  // cannot be reassigned
@@ -2261,6 +2346,7 @@ user.langs.push('css'); // fine: const locks the binding, not the value` },
                   ],
                 },
                 {
+                  id: 'functions-are-ordinary-values',
                   title: 'Functions are ordinary values',
                   blocks: [
                     { type: 'code', lang: 'js', body: `const double = (n) => n * 2;
@@ -2278,6 +2364,7 @@ next(); // 2` },
                   ],
                 },
                 {
+                  id: 'equality-and-truthiness-rules',
                   title: 'Equality and truthiness rules',
                   blocks: [
                     {
@@ -2330,12 +2417,14 @@ next(); // 2` },
               minutes: 5,
               screens: [
                 {
+                  id: 'the-dom-is-a-live-tree',
                   title: 'The DOM is a live tree',
                   blocks: [
                     { type: 'text', body: 'The browser turns HTML into a tree of objects called the DOM. JavaScript reads and changes those objects, and the browser re-renders. You are editing the live page, not the HTML file the server sent.' },
                   ],
                 },
                 {
+                  id: 'select-listen-then-update',
                   title: 'Select, listen, then update',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<button id="like">Like</button>
@@ -2355,6 +2444,7 @@ next(); // 2` },
                   ],
                 },
                 {
+                  id: 'adding-content-without-xss',
                   title: 'Adding content without XSS',
                   blocks: [
                     {
@@ -2410,6 +2500,7 @@ document.querySelector('ul').append(li);` },
               minutes: 6,
               screens: [
                 {
+                  id: 'network-requests-are-asynchronous',
                   title: 'Network requests are asynchronous',
                   blocks: [
                     { type: 'text', body: 'Network requests take time, and JavaScript runs on the page\'s main thread. Instead of freezing the page, fetch returns a Promise right away. await pauses only the surrounding async function; the page keeps responding.' },
@@ -2421,6 +2512,7 @@ document.querySelector('ul').append(li);` },
                   ],
                 },
                 {
+                  id: 'fetching-json-and-checking-errors',
                   title: 'Fetching JSON and checking errors',
                   blocks: [
                     { type: 'code', lang: 'js', body: `async function loadUser(id) {
@@ -2438,6 +2530,7 @@ loadUser(1)
                   ],
                 },
                 {
+                  id: 'sending-json-to-servers',
                   title: 'Sending JSON to servers',
                   blocks: [
                     { type: 'code', lang: 'js', body: `async function addTodo(title) {
@@ -2505,6 +2598,7 @@ loadUser(1)
               minutes: 6,
               screens: [
                 {
+                  id: 'why-use-version-control',
                   title: 'Why use version control',
                   blocks: [
                     { type: 'text', body: 'Version control records the history of your project so you can see what changed, when, and why, undo mistakes, and work in parallel with others. Git is a distributed system: every clone holds the full history.' },
@@ -2512,6 +2606,7 @@ loadUser(1)
                   ],
                 },
                 {
+                  id: 'three-places-changes-live',
                   title: 'Three places changes live',
                   blocks: [
                     {
@@ -2525,6 +2620,7 @@ loadUser(1)
                   ],
                 },
                 {
+                  id: 'an-everyday-git-workflow',
                   title: 'An everyday Git workflow',
                   blocks: [
                     { type: 'code', lang: 'bash', body: `git init
@@ -2808,6 +2904,7 @@ git log --oneline --graph` },
               minutes: 5,
               screens: [
                 {
+                  id: 'what-a-design-system-contains',
                   title: 'What a design system contains',
                   blocks: [
                     { type: 'text', body: 'A design system is the shared set of decisions, components, and guidelines that lets many people build consistent interfaces. It covers foundations like colour, type, and spacing; reusable components; documentation; and the process for changing all of it.' },
@@ -2815,6 +2912,7 @@ git log --oneline --graph` },
                   ],
                 },
                 {
+                  id: 'component-library-versus-design-system',
                   title: 'Component library versus design system',
                   blocks: [
                     {
@@ -2825,6 +2923,7 @@ git log --oneline --graph` },
                   ],
                 },
                 {
+                  id: 'why-teams-invest-in-one',
                   title: 'Why teams invest in one',
                   blocks: [
                     { type: 'text', body: 'Teams stop rebuilding the same button. Fix accessibility or a brand colour once and every product picks it up on the next update. The cost is real too: a system needs owners, maintenance, and buy-in, or it drifts out of date and teams route around it.' },
@@ -2873,6 +2972,7 @@ git log --oneline --graph` },
               minutes: 5,
               screens: [
                 {
+                  id: 'what-a-design-token-is',
                   title: 'What a design token is',
                   blocks: [
                     { type: 'text', body: 'A design token is a named value for a design decision: a colour, a spacing step, a font size, a radius, an animation duration. Design files and code refer to the name, not the raw value, so changing the token updates everything that uses it.' },
@@ -2880,6 +2980,7 @@ git log --oneline --graph` },
                   ],
                 },
                 {
+                  id: 'primitive-tokens-and-semantic-tokens',
                   title: 'Primitive tokens and semantic tokens',
                   blocks: [
                     {
@@ -2891,6 +2992,7 @@ git log --oneline --graph` },
                   ],
                 },
                 {
+                  id: 'tokens-as-css-custom-properties',
                   title: 'Tokens as CSS custom properties',
                   blocks: [
                     { type: 'code', lang: 'css', body: `:root {
@@ -2952,6 +3054,7 @@ body { background: var(--color-bg); color: var(--color-text); }` },
               minutes: 6,
               screens: [
                 {
+                  id: 'a-constrained-accessible-component',
                   title: 'A constrained, accessible component',
                   blocks: [
                     { type: 'code', lang: 'html', body: `<style>
@@ -2972,6 +3075,7 @@ body { background: var(--color-bg); color: var(--color-text); }` },
                   ],
                 },
                 {
+                  id: 'small-pieces-compose-into-patterns',
                   title: 'Small pieces compose into patterns',
                   blocks: [
                     {
@@ -2987,6 +3091,7 @@ body { background: var(--color-bg); color: var(--color-text); }` },
                   ],
                 },
                 {
+                  id: 'documentation-and-change-process',
                   title: 'Documentation and change process',
                   blocks: [
                     { type: 'text', body: 'Every component needs docs: when to use it and when not to, its variants, accessibility notes, and live examples. Tools like Storybook show components in isolation. Publish the library as a versioned package, using semantic versioning so breaking changes only land in major releases.' },
@@ -3098,15 +3203,18 @@ body { background: var(--color-bg); color: var(--color-text); }` },
 }
 
 
+import { backendEngineering } from './backendEngineering'
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const subjectsById: Record<string, Subject> = {
   [aiEngineering.id]: aiEngineering,
   [webDevelopment.id]: webDevelopment,
+  [backendEngineering.id]: backendEngineering,
 }
 
 export function getSubject(id: string): Subject | undefined {
-  return subjectsById[id]
+  return Object.hasOwn(subjectsById, id) ? subjectsById[id] : undefined
 }
 
 export function getLesson(subjectId: string, nodeId: string, sectionId: string, lessonId: string): Lesson | undefined {

@@ -1,78 +1,155 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getSection, getSubject } from '../data/content'
+import { getSubject } from '../data/content'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { useProgress } from '../context/ProgressContext'
-import type { Question, MCQuestion, TFQuestion, Quiz } from '../data/content'
+import type { SavedAnswer } from '../data/progressStorage'
+import type { Question, Quiz } from '../data/content'
+import { getPathStep, getSectionStep, isSectionPublished, isTopicUnlocked, passingScore, sectionHref } from '../data/learningFlow'
+import type { LearningStep } from '../data/learningFlow'
 
 const accent = '#6A5AE0'
 
 export function QuizPage() {
   const { subjectId = 'ai-engineering', nodeId = '', sectionId = '' } = useParams()
   const subject = getSubject(subjectId)
-  const section = getSection(subjectId, nodeId, sectionId)
+  const node = subject?.nodes.find((item) => item.id === nodeId)
+  const section = node?.sections.find((item) => item.id === sectionId)
+  const progress = useProgress()
   const bp = useBreakpoint()
   const subjectAccent = subject?.accent ?? accent
+  const roadmap = subject ? `/${subjectId}${nodeId ? `?topic=${nodeId}` : ''}` : '/paths'
 
-  if (!section) {
+  if (!subject || !node || !section || !isSectionPublished(section) || !section.quiz.questions.length) {
     return (
       <div style={{ padding: 40, fontFamily: 'Figtree, system-ui, sans-serif' }}>
         <p>Quiz not found.</p>
-        <Link to={`/${subjectId}`} style={{ color: subjectAccent }}>← Back</Link>
+        <Link to={roadmap} style={{ color: subjectAccent }}>← Back</Link>
       </div>
     )
   }
 
-  return bp === 'desktop'
-    ? <DesktopQuiz quiz={section.quiz} sectionTitle={section.title} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} subjectTitle={subject?.title ?? subjectId} subjectAccent={subjectAccent} />
-    : <MobileQuiz quiz={section.quiz} sectionTitle={section.title} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} subjectAccent={subjectAccent} />
+  const step = getSectionStep(subject, node, section, progress)
+  const unlocked = isTopicUnlocked(subject, node, progress)
+  if (!unlocked || step?.kind === 'lesson') {
+    return (
+      <div style={{ padding: 40, fontFamily: 'Figtree, system-ui, sans-serif' }}>
+        <p>{!unlocked ? 'Complete the prerequisite topics first.' : 'Finish the section lessons first.'}</p>
+        {!unlocked ? <Link to={roadmap} style={{ color: subjectAccent }}>← Back to roadmap</Link>
+          : step && <Link to={step.href} style={{ color: subjectAccent }}>{step.label} · {step.title}</Link>}
+      </div>
+    )
+  }
+
+  const props: QuizViewProps = {
+    quiz: section.quiz, sectionTitle: section.title, nodeId, sectionId, subjectId, subjectTitle: subject.title,
+    subjectAccent, roadmap, nextStep: getPathStep(subject, progress),
+  }
+  const key = `${subjectId}/${nodeId}/${sectionId}`
+  return bp === 'desktop' ? <DesktopQuiz key={key} {...props} /> : <MobileQuiz key={key} {...props} />
 }
 
-// ─── Shared quiz logic via hook ───────────────────────────────────────────────
+type QuizViewProps = {
+  quiz: Quiz
+  sectionTitle: string
+  nodeId: string
+  sectionId: string
+  subjectId: string
+  subjectTitle: string
+  subjectAccent: string
+  roadmap: string
+  nextStep: LearningStep | null
+}
 
-function useQuizState(questions: Question[]) {
+function useQuizState(quiz: Quiz, sectionId: string) {
+  const { questions } = quiz
+  const [answers, setAnswers] = useState<SavedAnswer[]>([])
+  const { recordAttempt } = useProgress()
   const [current, setCurrent] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
-  const [score, setScore] = useState(0)
+  const [missed, setMissed] = useState<Question[]>([])
   const [done, setDone] = useState(false)
 
   const q = questions[current]
-  const options: string[] = q.type === 'mc'
-    ? (q as MCQuestion).options
-    : ['True', 'False']
-  const correctIdx = q.type === 'mc'
-    ? (q as MCQuestion).answer
-    : ((q as TFQuestion).answer ? 0 : 1)
+  const options = q.type === 'mc' ? q.options : ['True', 'False']
+  const correctIdx = q.type === 'mc' ? q.answer : q.answer ? 0 : 1
   const isCorrect = selected === correctIdx
+  const total = questions.length
 
   function check() {
+    if (checked || selected === null) return
+    setAnswers([...answers, { questionId: q.id, selected, correct: isCorrect }])
     setChecked(true)
-    if (isCorrect) setScore((s) => s + 1)
+    if (!isCorrect) setMissed([...missed, q])
   }
 
   function next() {
-    if (current + 1 >= questions.length) { setDone(true) }
-    else { setCurrent((c) => c + 1); setSelected(null); setChecked(false) }
+    if (!checked || done) return
+    if (current + 1 === total) {
+      const correct = total - missed.length
+      recordAttempt(sectionId, Math.round(correct / total * 100), correct, total, { quizId: quiz.id, version: quiz.version ?? 1, answers })
+      setDone(true)
+    } else {
+      setCurrent(current + 1)
+      setSelected(null)
+      setChecked(false)
+    }
   }
 
-  return { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, done, score, current, total: questions.length }
+  function retry() {
+    setCurrent(0)
+    setSelected(null)
+    setChecked(false)
+    setMissed([])
+    setAnswers([])
+    setDone(false)
+  }
+
+  return { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, retry, done, missed, current, total }
+}
+
+type ResultProps = Pick<QuizViewProps, 'nodeId' | 'sectionId' | 'subjectId' | 'subjectAccent' | 'roadmap' | 'nextStep'> & {
+  missed: Question[]
+  total: number
+  retry: () => void
+}
+
+function MissedConcepts({ missed, base, accent }: { missed: Question[]; base: string; accent: string }) {
+  if (!missed.length) return null
+  return (
+    <section aria-label="Missed concepts" style={{ width: '100%', marginBottom: 16, fontSize: 14, lineHeight: 1.6 }}>
+      <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>Missed concepts</h2>
+      <ul style={{ display: 'grid', gap: 8, margin: 0, paddingLeft: 18, listStyle: 'disc' }}>
+        {missed.map((question) => (
+          <li key={question.id}>
+            <strong>{question.review?.title ?? question.prompt}</strong>
+            <p style={{ margin: 0 }}>{question.explanation}</p>
+            {question.review && <Link style={{ color: accent, textDecoration: 'underline' }}
+              to={`${base}/${question.review.lessonId}?review=1#${question.review.screenId}`}>
+              Review {question.review.title.toLowerCase()}
+            </Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }
 
 // ─── Desktop ──────────────────────────────────────────────────────────────────
 
-function DesktopQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectTitle, subjectAccent }: { quiz: Quiz; sectionTitle: string; nodeId: string; sectionId: string; subjectId: string; subjectTitle: string; subjectAccent: string }) {
-  const state = useQuizState(quiz.questions)
-  const { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, done, score, current, total } = state
+function DesktopQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectTitle, subjectAccent, roadmap, nextStep }: QuizViewProps) {
+  const state = useQuizState(quiz, sectionId)
+  const { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, retry, done, missed, current, total } = state
 
-  if (done) return <DesktopResult score={score} total={total} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} />
+  if (done) return <DesktopResult missed={missed} total={total} retry={retry} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} subjectAccent={subjectAccent} roadmap={roadmap} nextStep={nextStep} />
 
   const pct = Math.round((current / total) * 100)
 
   return (
-    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
       <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, fontSize: 13, color: '#6B6B76' }}>
-        <Link to={`/${subjectId}`} style={{ color: '#6B6B76' }}>{subjectTitle}</Link>
+        <Link to={roadmap} style={{ color: '#6B6B76' }}>{subjectTitle}</Link>
         <span>›</span>
         <span>{sectionTitle}</span>
         <span>›</span>
@@ -130,14 +207,14 @@ function DesktopQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subject
   )
 }
 
-function DesktopResult({ score, total, nodeId, sectionId, subjectId }: { score: number; total: number; nodeId: string; sectionId: string; subjectId: string }) {
+function DesktopResult({ missed, total, retry, nodeId, sectionId, subjectId, subjectAccent, roadmap, nextStep }: ResultProps) {
+  const score = total - missed.length
   const pct = Math.round((score / total) * 100)
   const rank = pct >= 90 ? 'Mastered ⭐⭐⭐' : pct >= 70 ? 'Solid ⭐⭐' : pct >= 50 ? 'Shaky ⭐' : 'Retry'
-  const passed = pct >= 70
-  const { recordAttempt } = useProgress()
-  useEffect(() => { recordAttempt(sectionId, pct, score, total) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const passed = pct >= passingScore
+  const continueTo = passed ? nextStep : null
   return (
-    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
       <div style={{ width: 80, height: 80, borderRadius: 999, background: passed ? '#E7F4EC' : '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 36 }}>
         {passed ? '✓' : '✗'}
       </div>
@@ -146,9 +223,10 @@ function DesktopResult({ score, total, nodeId, sectionId, subjectId }: { score: 
       </div>
       <h1 style={{ margin: '0 0 24px', fontSize: 32, fontWeight: 500, letterSpacing: '-0.02em' }}>{pct}% · {rank}</h1>
       <p style={{ margin: '0 0 32px', fontSize: 15, color: '#6B6B76' }}>{score} of {total} correct</p>
+      <MissedConcepts missed={missed} base={sectionHref(subjectId, nodeId, sectionId)} accent={subjectAccent} />
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-        <Link to={`/${subjectId}`} style={{ height: 48, padding: '0 24px', borderRadius: 999, background: '#18181B', color: '#fff', fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center' }}>Back to roadmap</Link>
-        <Link to={`/${subjectId}/${nodeId}/${sectionId}/quiz`} onClick={() => window.location.reload()} style={{ height: 48, padding: '0 24px', borderRadius: 999, background: '#F5F5F7', color: '#18181B', fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center' }}>Retry</Link>
+        <Link to={continueTo?.href ?? roadmap} style={{ height: 48, padding: '0 24px', borderRadius: 999, background: '#18181B', color: '#fff', fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center' }}>{continueTo ? `Continue · ${continueTo.sectionTitle}` : 'Back to roadmap'}</Link>
+        <button type="button" onClick={retry} style={{ height: 48, padding: '0 24px', borderRadius: 999, background: '#F5F5F7', color: '#18181B', fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center' }}>Retry</button>
       </div>
     </div>
   )
@@ -156,16 +234,16 @@ function DesktopResult({ score, total, nodeId, sectionId, subjectId }: { score: 
 
 // ─── Mobile ───────────────────────────────────────────────────────────────────
 
-function MobileQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectAccent }: { quiz: Quiz; sectionTitle: string; nodeId: string; sectionId: string; subjectId: string; subjectAccent: string }) {
-  const state = useQuizState(quiz.questions)
-  const { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, done, score, current, total } = state
+function MobileQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectAccent, roadmap, nextStep }: QuizViewProps) {
+  const state = useQuizState(quiz, sectionId)
+  const { q, options, correctIdx, isCorrect, checked, selected, setSelected, check, next, retry, done, missed, current, total } = state
 
-  if (done) return <MobileResult score={score} total={total} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} />
+  if (done) return <MobileResult missed={missed} total={total} retry={retry} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} subjectAccent={subjectAccent} roadmap={roadmap} nextStep={nextStep} />
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 20px 8px', flexShrink: 0 }}>
-        <Link to={`/${subjectId}`} aria-label="Leave quiz"
+        <Link to={roadmap} aria-label="Leave quiz"
           style={{ width: 44, height: 52, borderRadius: 999, background: '#F5F5F7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </Link>
@@ -222,12 +300,12 @@ function MobileQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectA
   )
 }
 
-function MobileResult({ score, total, nodeId, sectionId, subjectId }: { score: number; total: number; nodeId: string; sectionId: string; subjectId: string }) {
+function MobileResult({ missed, total, retry, nodeId, sectionId, subjectId, subjectAccent, roadmap, nextStep }: ResultProps) {
+  const score = total - missed.length
   const pct = Math.round((score / total) * 100)
   const rank = pct >= 90 ? 'Mastered' : pct >= 70 ? 'Solid' : pct >= 50 ? 'Shaky' : 'Retry'
-  const passed = pct >= 70
-  const { recordAttempt } = useProgress()
-  useEffect(() => { recordAttempt(sectionId, pct, score, total) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const passed = pct >= passingScore
+  const continueTo = passed ? nextStep : null
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -264,11 +342,12 @@ function MobileResult({ score, total, nodeId, sectionId, subjectId }: { score: n
             </div>
           ))}
         </div>
+        <MissedConcepts missed={missed} base={sectionHref(subjectId, nodeId, sectionId)} accent={subjectAccent} />
       </main>
 
       <footer style={{ padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
-        <Link to={`/${subjectId}`} style={{ height: 52, borderRadius: 999, background: '#18181B', color: '#fff', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Back to roadmap</Link>
-        <Link to={`/${subjectId}/${nodeId}/${sectionId}/quiz`} onClick={() => window.location.reload()} style={{ height: 52, borderRadius: 999, background: '#F5F5F7', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Retry for three stars</Link>
+        <Link to={continueTo?.href ?? roadmap} style={{ height: 52, borderRadius: 999, background: '#18181B', color: '#fff', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{continueTo ? `Continue · ${continueTo.sectionTitle}` : 'Back to roadmap'}</Link>
+        <button type="button" onClick={retry} style={{ height: 52, borderRadius: 999, background: '#F5F5F7', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Retry for three stars</button>
       </footer>
     </div>
   )

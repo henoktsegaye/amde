@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AmdeLogoIcon } from '../components/AmdeLogo'
 import { SubjectTree } from '../components/SubjectTree'
+import { getSubject } from '../data/content'
 
 const navItems = [
   { label: 'Learn', to: '/', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg> },
@@ -11,7 +12,8 @@ const navItems = [
 
 export function DesktopShell() {
   const { pathname } = useLocation()
-  const inSubject = pathname.startsWith('/ai-engineering')
+  const [, subjectId = ''] = pathname.split('/')
+  const subject = getSubject(subjectId)
 
   function isActive(to: string) { return to === '/' ? pathname === '/' : pathname.startsWith(to) }
 
@@ -50,8 +52,7 @@ export function DesktopShell() {
         })}
       </nav>
 
-      {/* Subject tree sidebar (only inside /ai-engineering) */}
-      {inSubject && <SubjectTree />}
+      {subject && <SubjectTree key={subject.id} subject={subject} />}
 
       {/* Main content */}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto', background: '#fff' }}>

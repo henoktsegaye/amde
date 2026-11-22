@@ -1,9 +1,24 @@
 import type { Block } from '../data/content'
+import { TokenBudget } from './TokenBudget'
 
 const accent = '#6A5AE0'
 
 export function BlockRenderer({ block }: { block: Block }) {
   switch (block.type) {
+    case 'example':
+      return <BlockRenderer block={{ type: 'callout', body: `${block.title}. ${block.body}` }} />
+
+    case 'check':
+      return (
+        <details>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{block.prompt}</summary>
+          <BlockRenderer block={{ type: 'text', body: block.answer }} />
+        </details>
+      )
+
+    case 'token-budget':
+      return <TokenBudget />
+
     case 'text':
       return <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: '#3F3F46' }}>{block.body}</p>
 
