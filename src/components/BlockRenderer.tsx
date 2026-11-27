@@ -1,10 +1,15 @@
 import type { Block } from '../data/content'
+import { QueueCapacity } from './QueueCapacity'
 import { TokenBudget } from './TokenBudget'
+import { LessonWalkthrough } from './LessonWalkthrough'
 
 const accent = '#6A5AE0'
 
 export function BlockRenderer({ block }: { block: Block }) {
   switch (block.type) {
+    case 'walkthrough':
+      return <LessonWalkthrough {...block} />
+
     case 'example':
       return <BlockRenderer block={{ type: 'callout', body: `${block.title}. ${block.body}` }} />
 
@@ -15,6 +20,16 @@ export function BlockRenderer({ block }: { block: Block }) {
           <BlockRenderer block={{ type: 'text', body: block.answer }} />
         </details>
       )
+
+    case 'reading-link':
+      return (
+        <a href={block.href} target="_blank" rel="noreferrer" style={{ color: accent, textDecoration: 'underline' }}>
+          {block.title}
+        </a>
+      )
+
+    case 'queue-capacity':
+      return <QueueCapacity />
 
     case 'token-budget':
       return <TokenBudget />

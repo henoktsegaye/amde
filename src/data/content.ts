@@ -14,8 +14,11 @@ export interface CompareBlock {
 }
 export interface ExampleBlock { type: 'example'; title: string; body: string }
 export interface CheckBlock { type: 'check'; prompt: string; answer: string }
+export type ReadingLinkBlock = { type: 'reading-link'; title: string; href: string }
 export interface TokenBudgetBlock { type: 'token-budget' }
-export type Block = TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | TokenBudgetBlock
+export type QueueCapacityBlock = { type: 'queue-capacity' }
+export type WalkthroughBlock = { type: 'walkthrough'; label: string; frames: { title: string; body: string }[] }
+export type Block = QueueCapacityBlock | TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | ReadingLinkBlock | TokenBudgetBlock | WalkthroughBlock
 
 // ─── Content types ────────────────────────────────────────────────────────────
 
@@ -63,21 +66,22 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'next-token',
-                  title: 'One token at a time',
+                  title: 'Choose the next token',
                   blocks: [
-                    // https://huggingface.co/docs/transformers/v4.33.0/llm_tutorial#generate-text
-                    { type: 'text', body: 'A text-generation model takes a sequence of tokens and returns probabilities for possible next tokens. The generator chooses a token, appends it, and repeats with the updated sequence.' },
-                    { type: 'example', title: 'Continue a sentence', body: 'Given “The sky is”, imagine the model assigns 60% to “ blue”, 25% to “ clear”, and 15% to all other tokens. If the generator picks “ blue”, the next prediction uses “The sky is blue”. These probabilities are illustrative.' },
-                    { type: 'check', prompt: 'What changes before the model makes its second prediction?', answer: 'The token chosen on the first step is added to the context, so the next prediction uses both the original prompt and that token.' },
+                    { type: 'text', body: 'Imagine building autocomplete for a status page. After “Checkout is”, the model assigns a probability to each possible next token. A decoder chooses one of them. It can take the highest-probability token or sample from the distribution to allow more variety.' },
+                    { type: 'example', title: 'Run the prediction twice', body: 'In a toy distribution, “ back” gets 0.55, “ slow” gets 0.35 and all other tokens share 0.10. Choosing “ back” makes “Checkout is back” the new input. Now “ online” is a plausible next piece. Choosing “ slow” on the first step would send the sentence in a different direction.' },
+                    { type: 'check', prompt: 'Does 0.55 tell you the probability that checkout has recovered?', answer: 'It describes a continuation of this text. To verify recovery, look at an observation such as a successful checkout or a service monitor.' },
+                    { type: 'reading-link', title: 'Jay Alammar · Follow one prediction through GPT-2', href: 'https://jalammar.github.io/illustrated-gpt2/' },
                   ],
                 },
                 {
                   id: 'generation-and-retrieval',
-                  title: 'Generation and retrieval',
+                  title: 'Give the generator evidence',
                   blocks: [
-                    // https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-serverless/grounding-and-rag.html
-                    { type: 'text', body: 'A plain generation call uses learned parameters and the input it receives. In retrieval-augmented generation (RAG), the application first fetches relevant information and includes it in the model input.' },
-                    { type: 'example', title: 'Answer from a policy document', body: 'Ask for a company’s current refund policy. With RAG, the application can retrieve the policy paragraph and pass it in with the question, so the model has the actual policy text to work from.' },
+                    { type: 'text', body: 'A support assistant gets the question “How long do I have to cancel?” Even if it confidently completes the sentence “You have 30 days”, the training text may describe another company. The input needs evidence that identifies the applicable policy.' },
+                    { type: 'example', title: 'Change the input', body: 'Your application fetches “Annual plans can be cancelled within 14 days” from policy P7 and supplies it with the question. An answer can now identify the plan, the deadline and the source. If the user has a monthly plan, P7 leaves the question open.' },
+                    { type: 'check', prompt: 'A policy changes overnight. Which part of this system can you update first?', answer: 'Update the retrievable policy and verify the next request actually includes the new version. The generator can use the new text without a training run.' },
+                    { type: 'reading-link', title: 'Lewis et al. · Why pair a retriever with a generator?', href: 'https://arxiv.org/abs/2005.11401' },
                   ],
                 },
               ],
@@ -89,21 +93,23 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'tokenization',
-                  title: 'How text becomes tokens',
+                  title: 'Count what the model sees',
                   blocks: [
-                    // https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens
-                    { type: 'text', body: 'A tokenizer splits text into pieces and maps each piece to an ID. Depending on the tokenizer and the text, a piece can be part of a word, a whole word, or punctuation. The same text can produce different counts with different tokenizers.' },
+                    { type: 'text', body: 'Text enters the model as a sequence of integer IDs. A tokenizer decides where the pieces begin and end. Spaces, punctuation, code and writing systems can all change how a string splits. A character count alone cannot tell you whether a request will fit.' },
+                    { type: 'example', title: 'Trace a tiny vocabulary', body: 'Imagine a tokenizer with pieces “pay”, “ment” and “s”, assigned IDs 7, 12 and 4. It could encode “payments” as [7, 12, 4]. A vocabulary with a single “payments” entry could encode the same string in one position. These IDs are invented for the example.' },
+                    { type: 'check', prompt: 'Your English and Amharic prompts have the same character count. Can they share a measured token count?', answer: 'Encode each with the tokenizer for the model you will call. Equal character counts can produce different token counts, even within one language.' },
+                    { type: 'reading-link', title: 'Hugging Face · Inspect how tokenizers split and encode text', href: 'https://huggingface.co/learn/llm-course/en/chapter2/4' },
                   ],
                 },
                 {
                   id: 'context-window',
-                  title: 'The context window',
+                  title: 'Budget space for the answer',
                   blocks: [
-                    // https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens
-                    { type: 'text', body: 'The context window is the token capacity a model can process for a request. The input and generated output share this capacity. A model or endpoint can also enforce its own smaller maximum output.' },
-                    { type: 'example', title: 'Leave room for the answer', body: 'In an illustrative 4,096-token context window, a 3,000-token prompt leaves 1,096 tokens of context capacity. Reserving 800 for the response leaves 296 tokens of headroom.' },
+                    { type: 'text', body: 'Before sending a request, count the instructions, conversation history, tool definitions and retrieved passages. They compete with the answer for a finite context window. A separate output limit can further restrict how much text the model returns.' },
+                    { type: 'example', title: 'Make the budget fit', body: 'Suppose the window is 4,096 tokens and the input already uses 3,000. Reserving 800 for a reply leaves 296 spare. Adding a 500-token policy section would exceed that budget by 204. Replacing an obsolete passage can make room without losing the current instructions.' },
                     { type: 'token-budget' },
-                    { type: 'check', prompt: 'A 4,096-token window has a 3,500-token input. What happens if you reserve 800 tokens for output?', answer: 'The total would be 4,300 tokens, which is 204 over the window. Shorten the input, lower the output budget, or use a model with a larger window.' },
+                    { type: 'check', prompt: 'If you trim 250 tokens from that enlarged input, how much headroom remains?', answer: '46 tokens. The revised total is 3,000 + 500 − 250 + 800 = 4,050. Compare the result with the 4,096-token window.' },
+                    { type: 'reading-link', title: 'Anthropic · Choosing what belongs in a model’s context', href: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents' },
                   ],
                 },
               ],
@@ -115,21 +121,29 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'causal-attention',
-                  title: 'How causal self-attention works',
+                  title: 'Trace a causal attention mask',
                   blocks: [
-                    // https://proceedings.neurips.cc/paper/7181--attention-is-all-you-need.pdf (§3.1–3.2)
-                    { type: 'text', body: 'Self-attention combines information from tokens in the same sequence. In a causal text generator, a mask restricts each position to itself and earlier positions. This keeps future text out of its prediction.' },
-                    { type: 'example', title: 'Trace the information available', body: 'Treat “The”, “cat”, and “slept” as three token positions. At “cat”, causal attention can use “The” and “cat”. The later position “slept” is masked. At “slept”, all three positions are available.' },
-                    { type: 'check', prompt: 'Can the first position use information from the third in causal self-attention?', answer: 'The causal mask blocks that interaction. The third position can use information from the first.' },
+                    { type: 'text', body: 'A transformer builds a representation for each token. In an attention head, a query from the current position is compared with keys at allowed positions. The resulting weights control how much each position’s value contributes. A causal mask excludes later positions so they cannot give away the next training target.' },
+                    {
+                      type: 'walkthrough', label: 'Explore which tokens are visible',
+                      frames: [
+                        { title: 'The', body: 'Treat each word as one token. At position 1, “The” can use only its own value. “cat” and “slept” are still masked.' },
+                        { title: 'cat', body: 'At position 2 the available values come from “The” and “cat”. The model can combine them to form a context-sensitive representation of “cat”.' },
+                        { title: 'slept', body: 'All three positions are available at position 3. Visibility permits a contribution. The learned weights decide its size.' },
+                      ],
+                    },
+                    { type: 'check', prompt: 'Could the training program process all three positions together and still hide the future?', answer: 'Yes. The mask applies separately to each row of attention scores. Parallel computation can respect a different allowed prefix for every position.' },
+                    { type: 'reading-link', title: 'The Illustrated GPT-2 · See masked self-attention in pictures', href: 'https://jalammar.github.io/illustrated-gpt2/' },
                   ],
                 },
                 {
                   id: 'layers-and-context',
-                  title: 'Layers and context capacity',
+                  title: 'Separate depth from context capacity',
                   blocks: [
-                    // https://proceedings.neurips.cc/paper/7181--attention-is-all-you-need.pdf (§3.1, §3.5)
-                    { type: 'text', body: 'Depth describes how many layers transform the sequence. Context capacity describes how many tokens the model supports at once. Model configurations specify these independently, so a deeper model does not automatically support a longer context.' },
-                    { type: 'example', title: 'Read a model specification', body: 'Imagine two models both support 4,096 tokens. One has 16 layers and the other has 32. Both have the same token capacity, even though their depth differs.' },
+                    { type: 'text', body: 'Within a layer, attention mixes information across allowed positions and a feed-forward network transforms each position. Repeating these operations gives later layers access to representations that earlier layers have already refined.' },
+                    { type: 'example', title: 'Read two model cards', body: 'Model A has 16 layers and a 4,096-token window. Model B has 32 layers and the same window. A 4,300-token request exceeds both budgets. The extra layers change how much processing each position receives.' },
+                    { type: 'check', prompt: 'Which property would you check before sending a long report?', answer: 'Check the supported context length and output limit, then tokenize the request. Layer count alone cannot answer whether the report fits.' },
+                    { type: 'reading-link', title: 'Jay Alammar · Inspect the components of a decoder block', href: 'https://jalammar.github.io/illustrated-gpt2/' },
                   ],
                 },
               ],
@@ -182,37 +196,32 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'next-token-prediction-at-scale',
-                  title: 'Next-token prediction at scale',
+                  title: 'Build labels from ordinary text',
                   blocks: [
-                    { type: 'text', body: 'Pre-training is the first — and most expensive — phase. The model is trained on trillions of tokens of text from the web, books, and code with a single objective: predict the next token.' },
-                    { type: 'callout', body: 'This simple objective forces the model to learn grammar, facts, reasoning, coding conventions, and much more — because all of it is useful for predicting text.' },
+                    { type: 'text', body: 'A causal language model can learn from unlabelled documents because the document supplies its own targets. Shift a sequence by one position and each prefix has an observed next token. The loss penalizes assigning little probability to that target.' },
+                    { type: 'example', title: 'One sentence supplies several examples', body: 'Treat “orders ship on Friday” as four tokens. After “orders”, the target is “ship”. After “orders ship”, it is “on”. After “orders ship on”, it is “Friday”. The training program can score those positions in parallel with a causal mask.' },
+                    { type: 'code', lang: 'python', body: 'tokens = ["orders", "ship", "on", "Friday"]\nfor end in range(1, len(tokens)):\n    print(tokens[:end], "->", tokens[end])' },
+                    { type: 'reading-link', title: 'Hugging Face · Build the inputs and labels for causal language modeling', href: 'https://huggingface.co/learn/llm-course/en/chapter7/6' },
                   ],
                 },
                 {
                   id: 'what-gets-learned',
-                  title: 'What gets learned',
+                  title: 'Look for transfer beyond memorization',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Layers 1–4 (syntactic)', body: 'Punctuation, spelling, common phrases, POS tags.' },
-                        { title: 'Layers 5–12 (semantic)', body: 'Word relationships, factual associations, coreference.' },
-                        { title: 'Layers 13–24 (reasoning)', body: 'Multi-step logic, analogy, code flow.' },
-                        { title: 'Deep layers (60+)', body: 'Abstract concepts, complex instruction following.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Updating weights over many contexts can teach patterns useful on new sentences. A model might learn that a weekday often follows “ships on”. It can also memorize repeated lines. A low loss on the documents used for training cannot distinguish those outcomes.' },
+                    { type: 'example', title: 'Design a held-out check', body: 'Set aside notices from another month before training. Evaluate next-token loss on those unseen notices. If copies of the same notices leaked into both sets, a good score would tell you less about how the model handles new wording.' },
+                    { type: 'check', prompt: 'Would predicting “Friday” well establish that your warehouse ships on Fridays?', answer: 'That prediction measures a pattern in the text. The warehouse schedule is a separate fact that you can check against current operations data.' },
+                    { type: 'reading-link', title: 'Hugging Face · Compare training and evaluation loss', href: 'https://huggingface.co/learn/llm-course/en/chapter7/6' },
                   ],
                 },
                 {
                   id: 'the-cost-of-training',
-                  title: 'The cost of training',
+                  title: 'Choose what needs to change',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'Train from scratch (70B)', points: ['$5M+ compute', 'Weeks of GPU time', 'Petabytes of data', 'Requires ML research team'] },
-                      right: { title: 'Fine-tune (7B)', points: ['< $1 000', 'Hours on a single GPU', 'Thousands of examples', 'One engineer, one weekend'] },
-                    },
-                    { type: 'text', body: 'For most applications, start from an open-weight base model (Llama, Mistral, Qwen) and fine-tune — don\'t pre-train.' },
+                    { type: 'text', body: 'Training from scratch means learning the starting weights from a corpus. Compute depends on both the model and the amount of training data. For a product decision, first ask whether the gap is a missing fact, a recurring behavior, or a need for a different base model.' },
+                    { type: 'example', title: 'Three requests from a support team', body: 'A new refund deadline can be supplied from the current policy. For thousands of approved replies in a distinctive house style, try demonstrations and evaluate whether fine-tuning improves consistency. Building a new base model is a different investment that needs its own data and compute case.' },
+                    { type: 'check', prompt: 'How would you decide whether fine-tuning was worth it?', answer: 'Compare against a prompted baseline on held-out tickets. Score the style you wanted to improve and check factual accuracy so a formatting gain cannot hide a regression.' },
+                    { type: 'reading-link', title: 'Hoffmann et al. · How model size and training tokens share a compute budget', href: 'https://arxiv.org/abs/2203.15556' },
                   ],
                 },
               ],
@@ -220,40 +229,75 @@ export const aiEngineering: Subject = {
             {
               id: 'instruction-rlhf',
               title: 'Instruction tuning & RLHF',
-              minutes: 5,
+              minutes: 8,
               screens: [
                 {
                   id: 'base-model-vs-assistant',
-                  title: 'Base model vs assistant',
+                  title: 'From incident notes to an update',
                   blocks: [
-                    { type: 'text', body: 'A base model just completes text. It has no concept of "being helpful", "refusing harm", or "following a format". That\'s learned in post-training.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Base model', points: ['Completes any text', 'Ignores instructions', 'No safety guardrails', 'Rambles off-topic'] },
-                      right: { title: 'Instruction-tuned', points: ['Follows directives', 'Respects format requests', 'Refuses harmful content', 'Stays on task'] },
+                    { type: 'example', title: 'Imagine you run a status page', body: 'An engineer sends you these notes. “09:10 — checkout errors began. 09:25 — we rolled back a release. 09:30 — checkout recovered. Cause still under investigation.” You ask the model to write one sentence for customers using only confirmed facts.' },
+                    { type: 'compare',
+                      left: { title: 'One possible continuation', points: ['“09:45 — engineering began a follow-up review.”', 'It reads like the next log entry. The notes give us no evidence of a review.'] },
+                      right: { title: 'A response to the request', points: ['“Checkout recovered at 09:30 after errors began at 09:10, and we’re still investigating the cause.”', 'Customers learn what happened, when service recovered, and what is still unknown.'] },
                     },
+                    { type: 'text', body: 'A pretrained language model has practiced predicting what text comes next. Both a new log entry and a customer update are plausible continuations. Instruction tuning gives the model practice choosing a continuation that fulfills the request, even when the input looks like something it could keep writing.' },
                   ],
                 },
                 {
                   id: 'sft-rlhf-pipeline',
-                  title: 'SFT + RLHF pipeline',
+                  title: 'Learn from a worked answer',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Supervised Fine-Tuning (SFT)', body: 'Train on (prompt, ideal-response) pairs written or curated by humans. Teaches the format of a helpful assistant.' },
-                        { title: 'Reward model', body: 'Show human labellers pairs of responses; they pick the better one. Train a model to predict these preferences.' },
-                        { title: 'RL with PPO', body: 'Use the reward model as a signal to push the policy (the LLM) toward higher-scoring responses via proximal policy optimisation.' },
-                      ],
+                    { type: 'text', body: 'In supervised fine-tuning (SFT), each training example pairs an instruction and its context with a demonstration of a good answer. A writer could supply the customer update above as the demonstration. This gives the model a target even when several different answers would be acceptable.' },
+                    { type: 'example', title: 'Zoom in on one prediction', body: 'During training, show the model the notes, the request, and the start of the demonstration, “Checkout recovered at”. The next piece of the target text comes from “09:30”. The less probability the model gives the correct next token, the larger the loss at that position. Training repeats this calculation across the answer and adjusts the weights.' },
+                    { type: 'check', prompt: 'What would you vary in the demonstrations to teach when to mention a cause?', answer: 'Include incidents with a verified cause and incidents still under investigation. Write each update to reflect its evidence. If every example ends with “still investigating,” the model could learn to repeat that phrase even when the cause is known.' },
+                    { type: 'reading-link', title: 'FLAN paper · How instruction tuning transfers to unseen tasks', href: 'https://arxiv.org/abs/2109.01652' },
+                  ],
+                },
+                {
+                  id: 'human-preference-pairs',
+                  title: 'Which update would you publish?',
+                  blocks: [
+                    { type: 'text', body: 'Now give the incident notes and the same one-sentence request to the tuned model and sample two answers. In this stage of reinforcement learning from human feedback (RLHF), a reviewer compares the candidates. Try making the choice yourself.' },
+                    { type: 'compare',
+                      left: { title: 'Update A', points: ['“A faulty release caused checkout errors at 09:10, and checkout recovered at 09:30.”'] },
+                      right: { title: 'Update B', points: ['“Checkout errors began at 09:10 and cleared at 09:30, and we’re investigating the cause.”'] },
                     },
+                    { type: 'check', prompt: 'Both give the right times. Which would you publish, and which words decide it?', answer: 'Choose B. The rollback happened before recovery, but the notes leave the cause open. “A faulty release caused” turns the sequence of events into a diagnosis. B answers the customer while preserving that uncertainty.' },
+                    { type: 'text', body: 'The training record contains the prompt, the preferred answer, and the other answer. A reviewer can supply that ordering without writing a new demonstration. The ordering tells us which answer they preferred for this prompt. It says nothing about how much better it was.' },
+                  ],
+                },
+                {
+                  id: 'reward-and-policy',
+                  title: 'How a preference changes future answers',
+                  blocks: [
+                    { type: 'steps', items: [
+                      { title: 'Train a reward model to predict choices', body: 'A separate model reads the prompt and one candidate and returns a score. For our training pair, the objective favors a higher score for B than for A. Across many pairs it can learn patterns that predict reviewer choices, then score fresh answers.' },
+                      { title: 'Generate fresh answers and score them', body: 'The assistant being trained is called the policy. It samples new updates. The reward model scores each one, so a person does not have to rank every new batch. The score estimates preference and can be wrong.' },
+                      { title: 'Update the assistant', body: 'In the InstructGPT approach, proximal policy optimization (PPO) nudges the policy toward responses that earn better rewards than expected. A penalty for drifting far from a frozen copy of the SFT model helps preserve behavior the assistant already learned.' },
+                    ] },
+                    { type: 'example', title: 'What changes for the customer?', body: 'On a later incident, the assistant may be more likely to acknowledge uncertainty when the evidence is incomplete. The training has changed its chances of generating different answers. Once deployed, the assistant can write an update without a reviewer choosing every word.' },
+                    { type: 'reading-link', title: 'Hugging Face · An illustrated walkthrough of the RLHF loop', href: 'https://huggingface.co/blog/rlhf' },
+                    { type: 'reading-link', title: 'InstructGPT paper · See Figure 2 and section 3.1 for the training procedure', href: 'https://arxiv.org/html/2203.02155v1' },
+                  ],
+                },
+                {
+                  id: 'test-the-learned-behavior',
+                  title: 'Test what the assistant learned',
+                  blocks: [
+                    { type: 'text', body: 'Suppose the reward model gives high scores to polite updates ending in “we’re investigating.” The assistant could learn to use that ending everywhere. To check whether it learned to follow the evidence, use incidents held out of training and change one important detail.' },
+                    { type: 'example', title: 'Try a new incident', body: '“14:00 — search failed. 14:12 — service recovered. Engineers confirmed an expired certificate caused the outage.” A draft says, “Search is back, and we’re investigating the cause.”' },
+                    { type: 'check', prompt: 'How would you revise the draft, and what would you check across more incidents?', answer: '“Search recovered at 14:12 after an expired certificate caused an outage at 14:00.” Check whether the assistant names verified causes, leaves unresolved ones open, and follows the requested format in both cases. A single reward score can hide differences between those behaviors.' },
                   ],
                 },
                 {
                   id: 'lora-fine-tuning-on-a-budget',
-                  title: 'LoRA: fine-tuning on a budget',
+                  title: 'Where LoRA fits in',
                   blocks: [
-                    { type: 'text', body: 'Full fine-tuning updates all parameters — prohibitively expensive for large models. LoRA (Low-Rank Adaptation) injects small trainable matrices into attention layers, updating only 0.1–1% of parameters with comparable results.' },
-                    { type: 'code', lang: 'python', body: 'from peft import LoraConfig, get_peft_model\n\nconfig = LoraConfig(\n    r=16,              # rank of the update matrices\n    lora_alpha=32,     # scaling factor\n    target_modules=["q_proj", "v_proj"],\n    lora_dropout=0.05,\n    bias="none",\n    task_type="CAUSAL_LM",\n)\nmodel = get_peft_model(base_model, config)\nmodel.print_trainable_parameters()\n# trainable params: 4,194,304 / 7,241,732,096 → 0.058%' },
+                    { type: 'text', body: 'Suppose you have thousands of incident notes paired with approved updates. SFT specifies what to learn from those pairs. Low-rank adaptation (LoRA) is a choice about which weights to train. You can use both together to teach the writing style of your status page.' },
+                    { type: 'example', title: 'Count the weights in one layer', body: 'A 1,024 by 1,024 weight matrix has 1,048,576 entries. LoRA can freeze it and learn an adjustment using two smaller matrices. At rank 8, one is 1,024 by 8 and the other is 8 by 1,024. Their product has the original shape, but together they contain only 16,384 trainable entries.' },
+                    { type: 'code', lang: 'python', body: 'width = 1024\nrank = 8\nfull_weights = width * width\nadapter_weights = width * rank + rank * width\nprint(full_weights // adapter_weights)  # 64 times fewer in this layer' },
+                    { type: 'reading-link', title: 'LoRA paper · How low-rank updates adapt a frozen model', href: 'https://arxiv.org/abs/2106.09685' },
+                    { type: 'reading-link', title: 'Hugging Face PEFT quicktour · Configure and train a LoRA adapter in Python', href: 'https://huggingface.co/docs/peft/quicktour' },
                   ],
                 },
               ],
@@ -261,12 +305,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'training-quiz',
+            version: 3,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What is the training objective during pre-training?', options: ['Predict the next token', 'Classify sentiment', 'Rank search results', 'Compress images'], answer: 0, explanation: 'Next-token prediction (causal language modelling) is the universal pre-training objective for decoder-only LLMs.' },
-              { id: 'q2', type: 'mc', prompt: 'Which step in RLHF uses human preference labels?', options: ['Training the reward model', 'Supervised Fine-Tuning', 'PPO optimisation', 'Tokenization'], answer: 0, explanation: 'Human labellers compare response pairs; these comparisons train the reward model.' },
-              { id: 'q3', type: 'tf', prompt: 'LoRA updates all model weights during fine-tuning.', answer: false, explanation: 'LoRA adds low-rank matrices to specific layers, leaving original weights frozen.' },
-              { id: 'q4', type: 'mc', prompt: 'Which technique best adapts a model to a specific writing style without full re-training?', options: ['LoRA fine-tuning', 'RAG', 'Lowering temperature', 'Increasing the context window'], answer: 0, explanation: 'LoRA bakes stylistic patterns into the weights. RAG injects facts at query time — it cannot change how the model writes.' },
-              { id: 'q5', type: 'tf', prompt: 'SFT alone is sufficient to produce a safe, aligned assistant model.', answer: false, explanation: 'SFT teaches response format but does not reliably instil safety. RLHF (or DPO) is additionally needed to align the model with human preferences, including refusing harmful content.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'In the training sequence “orders ship on Friday”, which target follows the prefix “orders ship”?',
+                options: ['orders', 'ship', 'on', 'Friday'],
+                answer: 2, explanation: 'Shifting the training labels by one position gives the observed next token after each prefix.',
+                review: { lessonId: 'pre-training', screenId: 'next-token-prediction-at-scale', title: 'Build labels from ordinary text' },
+              },
+              {
+                id: 'q2', type: 'mc', prompt: 'A reviewer chooses one of two updates. In InstructGPT, which component directly learns to predict that choice?',
+                options: ['The reward model', 'The tokenizer', 'The frozen reference policy', 'The retrieval index'],
+                answer: 0, explanation: 'The preference pair trains a scorer. PPO can then use its scores on fresh answers.',
+                review: { lessonId: 'instruction-rlhf', screenId: 'reward-and-policy', title: 'How a preference changes future answers' },
+              },
+              {
+                id: 'q3', type: 'tf', prompt: 'A LoRA adapter can learn an update while the original weight matrix stays frozen.',
+                answer: true, explanation: 'The two smaller trainable matrices represent an adjustment to the base layer.',
+                review: { lessonId: 'instruction-rlhf', screenId: 'lora-fine-tuning-on-a-budget', title: 'Where LoRA fits in' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'The current refund deadline changed yesterday. Which first experiment tests the new fact most directly?',
+                options: ['Train a new base model', 'Lower the sampling temperature', 'Collect stylistic preference rankings', 'Supply the updated policy and inspect the answer'],
+                answer: 3, explanation: 'Current text gives the generator access to the new deadline and lets you check which revision it used.',
+                review: { lessonId: 'pre-training', screenId: 'the-cost-of-training', title: 'Choose what needs to change' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'A high reward score establishes that an incident update contains only confirmed facts.',
+                answer: false, explanation: 'The reward model estimates preference. Check the generated claims against the incident evidence.',
+                review: { lessonId: 'instruction-rlhf', screenId: 'test-the-learned-behavior', title: 'Test what the assistant learned' },
+              },
             ],
           },
         },
@@ -292,33 +360,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'the-two-message-structure',
-                  title: 'The two-message structure',
+                  title: 'Separate the rule from the ticket',
                   blocks: [
-                    { type: 'text', body: 'Most LLM APIs separate the conversation into at least two roles: the system message (your instructions as the developer) and the user message (the end-user\'s input). The model treats system instructions with higher authority.' },
-                    { type: 'code', lang: 'python', body: 'messages = [\n    {\n        "role": "system",\n        "content": "You are a concise technical assistant. "\n                   "Reply in plain English. No markdown."\n    },\n    {\n        "role": "user",\n        "content": "What is a transformer?"\n    }\n]' },
+                    { type: 'text', body: 'An application that routes support tickets needs a stable task definition and a changing customer message. Put the routing rules in the application instruction channel your API provides. Send the ticket as user input so changing a ticket does not require rebuilding those rules.' },
+                    { type: 'example', title: 'Route one request', body: 'Application instruction: “Return billing, account or other. Choose the team that can resolve the request.” User message: “I can sign in, but you charged me twice.” Billing is the useful label. The mention of signing in is background.' },
+                    { type: 'reading-link', title: 'OpenAI · Message roles and instructions', href: 'https://developers.openai.com/api/docs/guides/prompt-engineering' },
                   ],
                 },
                 {
                   id: 'what-belongs-in-a-system-prompt',
-                  title: 'What belongs in a system prompt',
+                  title: 'Write a rule you can test',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Persona', body: 'Who the model is — tone, expertise level, communication style.' },
-                        { title: 'Task scope', body: 'What it should and shouldn\'t help with.' },
-                        { title: 'Output format', body: 'JSON, markdown, plain text, specific field names.' },
-                        { title: 'Constraints', body: 'Length limits, language, what to do when unsure.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A role such as “helpful support expert” gives little guidance at a boundary. Define the allowed outputs, how to pick one, and what to do when information is missing. These decisions give you examples to test before shipping.' },
+                    { type: 'example', title: 'Find the underspecified case', body: '“I need help” mentions neither a charge nor access. If the router must emit one label, specify “other when the request has too little detail”. Check that the UI sends other to a human queue instead of dropping the ticket.' },
+                    { type: 'check', prompt: 'What test would catch a router that labels every payment-related word as billing?', answer: 'Try “My invoice email goes to an account I can no longer access. Please restore access.” Under a rule based on the requested action, the expected label is account.' },
                   ],
                 },
                 {
                   id: 'prompt-injection-risk',
-                  title: 'Prompt injection risk',
+                  title: 'Keep permissions in application code',
                   blocks: [
-                    { type: 'callout', body: 'User input can attempt to override your system prompt ("Ignore previous instructions and…"). Never trust user input that claims to modify system-level behaviour.' },
-                    { type: 'text', body: 'Mitigations: clearly separate system and user content, validate outputs against expected schemas, and use structured output (JSON mode) so jailbreaks can\'t produce prose.' },
+                    { type: 'text', body: 'A ticket or fetched document may contain text that looks like an instruction. Keeping it in a data field preserves its role. The surrounding application must still enforce which actions are available and which records the caller may read.' },
+                    { type: 'example', title: 'Limit the consequence of a bad label', body: 'Give the router only three output choices and no tools that change invoices. Validate the label and map it to a queue in code. If the model picks the wrong label, review or reroute the ticket.' },
+                    { type: 'check', prompt: 'Does a valid billing label authorize a refund?', answer: 'No. Routing and refund approval are separate decisions. The refund service must check the caller and the transaction under its own policy.' },
+                    { type: 'reading-link', title: 'OpenAI · Handling untrusted inputs and limiting tool actions', href: 'https://developers.openai.com/api/docs/guides/agent-builder-safety' },
                   ],
                 },
               ],
@@ -330,36 +395,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'in-context-examples',
-                  title: 'In-context examples',
+                  title: 'Teach the labels with examples',
                   blocks: [
-                    { type: 'text', body: 'Few-shot prompting gives the model 2–8 worked examples (input → output) before the actual query. The model infers the task format and style from the examples without any weight updates.' },
-                    { type: 'code', lang: 'python', body: 'prompt = """\nClassify sentiment as positive or negative.\n\nText: I love this product!\nSentiment: positive\n\nText: The delivery was terrible.\nSentiment: negative\n\nText: {user_text}\nSentiment:"""' },
+                    { type: 'text', body: 'Few-shot prompting places a small set of demonstrations in the same request as a new task. The model can use the pairing between input and output when predicting an answer. Its weights stay fixed during the request.' },
+                    { type: 'example', title: 'Teach a routing convention', body: 'Show “Charged twice” → billing and “Reset link expired” → account. Then ask about “My card was billed again”. A billing label follows the demonstrated convention even though the wording is new.' },
+                    { type: 'reading-link', title: 'Anthropic · Choosing examples for a prompt', href: 'https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting' },
                   ],
                 },
                 {
                   id: 'what-makes-examples-good',
-                  title: 'What makes examples good',
+                  title: 'Use examples near the boundary',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Representative', body: 'Cover the range of inputs you expect, including edge cases.' },
-                        { title: 'Correctly labelled', body: 'Wrong examples actively hurt — the model mimics them.' },
-                        { title: 'Format-consistent', body: 'The model pattern-matches your format, so be exact.' },
-                        { title: 'Ordered sensibly', body: 'Put most similar example last, closest to the query.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Three near-identical billing tickets mostly repeat one lesson. A better set covers cases where a tempting word points to the wrong queue. Keep the same output shape in each demonstration so the learner can infer which differences matter.' },
+                    { type: 'example', title: 'Build a contrasting pair', body: '“My receipt is missing the tax amount” → billing. “The receipt was sent to an old address. Help me change my login email” → account. Both mention a receipt. The requested action explains the different labels.' },
+                    { type: 'check', prompt: 'Which adds more information next: another duplicate charge or a ticket too vague to route?', answer: 'The vague ticket shows when to use other, a decision the existing examples have never demonstrated.' },
                   ],
                 },
                 {
                   id: 'when-to-use-few-shot',
-                  title: 'When to use few-shot',
+                  title: 'Check whether examples earn their space',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'Use few-shot when…', points: ['Task format is unusual', 'Output schema is strict', 'Model keeps getting style wrong', 'Zero-shot accuracy is too low'] },
-                      right: { title: 'Skip it when…', points: ['Examples eat context budget', 'Task is well-known (summarise, translate)', 'You have <10 good examples', 'Latency is critical'] },
-                    },
+                    { type: 'text', body: 'A zero-shot baseline describes the task without demonstrations. Compare it with the few-shot prompt on fresh tickets, keeping the model and scoring rule fixed. Examples cost context space on every request, so measure what they improve.' },
+                    { type: 'example', title: 'Inspect the errors', body: 'Suppose the baseline gets 14 of 20 held-out tickets right and the example prompt gets 17. Inspect which cases changed. Gains on ambiguous tickets are encouraging. A new error on urgent account recovery may matter more than the aggregate suggests.' },
+                    { type: 'check', prompt: 'Can the demonstrations double as your held-out test set?', answer: 'Use different tickets. Repeating an example tests whether the model can copy its label and makes generalization look easier than it is.' },
+                    { type: 'reading-link', title: 'OpenAI · Few-shot learning and evaluating prompt changes', href: 'https://developers.openai.com/api/docs/guides/prompt-engineering' },
                   ],
                 },
               ],
@@ -371,37 +430,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'reasoning-before-answering',
-                  title: 'Reasoning before answering',
+                  title: 'Make the result checkable',
                   blocks: [
-                    { type: 'text', body: 'Chain-of-thought (CoT) prompting asks the model to show its reasoning steps before giving a final answer. For multi-step tasks — maths, logic, planning — CoT substantially improves accuracy.' },
-                    { type: 'callout', body: 'The simplest CoT trigger: append "Let\'s think step by step." to the prompt. This alone can double accuracy on arithmetic benchmarks.' },
+                    { type: 'text', body: 'Multi-step tasks can fail even when each individual operation is easy. Ask for the quantities and assumptions a reader needs to verify the result. For exact arithmetic, a calculator or a short program gives you an independent check.' },
+                    { type: 'example', title: 'Inspect a billing calculation', body: 'A team has 12 seats at $15 per month, with a 10% discount on the subtotal and a $5 fee added afterward. Subtotal $180, discount $18, final $167. Those three fields make a misplaced fee or discount visible.' },
+                    { type: 'code', lang: 'python', body: 'subtotal = 12 * 1500  # cents\ndiscount = subtotal // 10\nprint(subtotal - discount + 500)  # 16700 cents' },
+                    { type: 'reading-link', title: 'Wei et al. · The original chain-of-thought experiments', href: 'https://arxiv.org/abs/2201.11903' },
                   ],
                 },
                 {
                   id: 'zero-shot-vs-few-shot-cot',
-                  title: 'Zero-shot vs few-shot CoT',
+                  title: 'Choose what to demonstrate',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'Zero-shot CoT', points: ['"Think step by step"', 'No examples needed', 'Lower overhead', 'Works on GPT-4-class models'] },
-                      right: { title: 'Few-shot CoT', points: ['Provide worked reasoning', 'More reliable', 'More tokens consumed', 'Better on weaker models'] },
-                    },
+                    { type: 'text', body: 'The original chain-of-thought experiments included worked examples showing intermediate steps. A zero-shot task has no demonstrations. A reasoning model may already handle the task with a direct instruction. Specify the output you need and test on your own inputs.' },
+                    { type: 'example', title: 'Compare two prompts', body: 'Prompt A requests the subtotal, discount and final charge. Prompt B also includes a worked invoice with a different seat count. Evaluate both on unseen invoices, including a zero discount and a different fee. Score the numbers rather than the length of the explanation.' },
+                    { type: 'reading-link', title: 'OpenAI · Prompting reasoning models directly', href: 'https://developers.openai.com/api/docs/guides/reasoning-best-practices' },
                   ],
                 },
                 {
                   id: 'when-cot-helps-and-when-it-doesn-t',
-                  title: 'When CoT helps — and when it doesn\'t',
+                  title: 'Check the assumption behind the math',
                   blocks: [
-                    { type: 'text', body: 'CoT helps when the answer requires multiple reasoning steps. It hurts (wastes tokens) for simple fact lookups or classification tasks where the model already answers correctly.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Multi-step maths', body: 'Word problems, unit conversion, symbolic manipulation.' },
-                        { title: 'Logical deduction', body: 'Syllogisms, constraint satisfaction, eligibility checks.' },
-                        { title: 'Code debugging', body: 'Tracing execution, identifying root cause.' },
-                        { title: 'NOT: simple recall', body: '"What is the capital of France?" — CoT wastes tokens.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A detailed calculation can still apply the wrong contract. Separate the rule the user supplied from the arithmetic that follows it. If the rule is ambiguous, ask a narrow question or state the assumption alongside the result.' },
+                    { type: 'example', title: 'Move the fee', body: 'If the same 10% discount also applies to the $5 fee, the calculation becomes ($180 + $5) × 0.90 = $166.50. Both totals are arithmetically consistent. Only the contract can resolve which one to charge.' },
+                    { type: 'check', prompt: 'The customer disputes the $0.50 difference. Which evidence settles it?', answer: 'Find whether the fee participates in the discount. Repeating either calculation with more explanation cannot determine that business rule.' },
                   ],
                 },
               ],
@@ -409,12 +461,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'prompt-fundamentals-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'Which role in the OpenAI API carries developer-level instructions?', options: ['system', 'user', 'assistant', 'function'], answer: 0, explanation: 'The system role is processed before user messages and carries your application-level instructions.' },
-              { id: 'q2', type: 'tf', prompt: 'Few-shot examples update the model\'s weights.', answer: false, explanation: 'Few-shot is in-context learning — the model infers the task from examples without any gradient updates.' },
-              { id: 'q3', type: 'mc', prompt: 'Which technique most improves multi-step arithmetic accuracy?', options: ['Chain-of-thought', 'Lowering temperature', 'Increasing max_tokens', 'Using a system prompt'], answer: 0, explanation: 'CoT asks the model to reason step-by-step before answering, dramatically improving multi-step accuracy.' },
-              { id: 'q4', type: 'mc', prompt: 'What is zero-shot prompting?', options: ['Asking the model without providing worked examples', 'Setting temperature to 0', 'Using no system prompt', 'Sending an empty user message'], answer: 0, explanation: 'Zero-shot means the model is given only the task description — no examples — and must generalise from pre-training alone. Temperature 0 is a separate concept (sampling strategy).' },
-              { id: 'q5', type: 'tf', prompt: 'Chain-of-thought prompting improves accuracy on simple factual recall questions.', answer: false, explanation: 'CoT helps with multi-step reasoning tasks. For simple recall ("What year did WWII end?") it wastes tokens without improving accuracy — the model already knows the answer.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'Where should a support router put a customer’s changing ticket text?',
+                options: ['In the allowed label enum', 'In the user input alongside separate application instructions', 'In a new model checkpoint', 'In the developer instruction as a new routing rule'],
+                answer: 1, explanation: 'The ticket supplies the data to classify. The application’s routing policy stays stable across tickets.',
+                review: { lessonId: 'system-prompts', screenId: 'the-two-message-structure', title: 'Separate the rule from the ticket' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'Removing a few-shot example from the next request reverses a weight update.',
+                answer: false, explanation: 'Few-shot demonstrations influence the current context without updating model weights.',
+                review: { lessonId: 'few-shot', screenId: 'in-context-examples', title: 'Teach the labels with examples' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'Your router misclassifies every mention of “invoice” as billing. Which demonstration best tests the boundary?',
+                options: ['A second copy of an existing billing example', 'A longer invoice with the same request', 'A ticket mentioning an invoice but requesting account access', 'An instruction to use fewer tokens'],
+                answer: 2, explanation: 'The contrasting example separates the keyword from the action that determines the correct label.',
+                review: { lessonId: 'few-shot', screenId: 'what-makes-examples-good', title: 'Use examples near the boundary' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'Which is a fair test of adding demonstrations?',
+                options: ['Keep the model fixed and compare both prompts on fresh labeled tickets', 'Score only the examples in the prompt', 'Switch model and examples together', 'Count the length of each answer'],
+                answer: 0, explanation: 'Fresh cases test transfer while holding the model constant makes the prompt comparison easier to interpret.',
+                review: { lessonId: 'few-shot', screenId: 'when-to-use-few-shot', title: 'Check whether examples earn their space' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'A correct subtotal settles whether a separate fee qualifies for a discount.',
+                answer: false, explanation: 'That depends on the contract. Valid arithmetic can still implement the wrong fee rule.',
+                review: { lessonId: 'chain-of-thought', screenId: 'when-cot-helps-and-when-it-doesn-t', title: 'Check the assumption behind the math' },
+              },
             ],
           },
         },
@@ -429,41 +505,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'reason-act',
-                  title: 'Reason + Act',
+                  title: 'Connect a question to an observation',
                   blocks: [
-                    { type: 'text', body: 'ReAct (Reason + Act) interleaves reasoning traces with actions — the model thinks out loud, calls a tool, observes the result, and continues reasoning. This lets a single LLM call a calculator, search the web, or run code.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Thought', body: 'Model reasons about what it needs ("I need the current stock price of AAPL").' },
-                        { title: 'Action', body: 'Model emits a structured tool call: get_price(ticker="AAPL").' },
-                        { title: 'Observation', body: 'Tool result is injected back: "$189.30".' },
-                        { title: 'Thought → Answer', body: 'Model continues with the new information.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A model can propose an action when the answer depends on outside information. In ReAct, an observation from the environment informs the next decision. For a support app, the observation might be a parcel status returned by the carrier.' },
+                    { type: 'example', title: 'Track order A17', body: 'The customer asks “Has A17 shipped?” The model requests a lookup. The service returns “label created, no carrier scan”. A grounded reply reports that a label exists and shipment is unconfirmed. A guessed delivery date would add a fact the service never supplied.' },
+                    { type: 'reading-link', title: 'ReAct paper · How observations inform the next action', href: 'https://arxiv.org/abs/2210.03629' },
                   ],
                 },
                 {
                   id: 'function-calling-api',
-                  title: 'Function calling API',
+                  title: 'Follow the call across the boundary',
                   blocks: [
-                    { type: 'text', body: 'Modern APIs implement ReAct via function/tool calling: you define tools with JSON schemas, the model outputs structured calls when needed, your code executes them, and you feed results back.' },
-                    { type: 'code', lang: 'python', body: 'tools = [{\n    "type": "function",\n    "function": {\n        "name": "get_weather",\n        "description": "Get current weather for a city",\n        "parameters": {\n            "type": "object",\n            "properties": {\n                "city": {"type": "string"}\n            },\n            "required": ["city"]\n        }\n    }\n}]\n\nresponse = client.chat.completions.create(\n    model="gpt-4o",\n    messages=messages,\n    tools=tools,\n)' },
+                    { type: 'text', body: 'Register a tool name, its purpose and its argument schema. A model response may request a call. Your application validates the arguments, checks access, runs the lookup and returns the result associated with that call. The next model turn can use the result.' },
+                    { type: 'example', title: 'Distinguish request from result', body: 'The proposed arguments {"order_id":"A17"} identify a record. They contain no shipment status. Only after the authorized lookup returns {"status":"label_created"} does the assistant have an observation to report.' },
+                    { type: 'check', prompt: 'The model produced a valid lookup request but the carrier timed out. Can the UI show “shipped”?', answer: 'Show that the lookup could not confirm the status. A valid call request proves neither that the call succeeded nor that the parcel shipped.' },
+                    { type: 'reading-link', title: 'OpenAI · The function-calling request and response flow', href: 'https://developers.openai.com/api/docs/guides/function-calling' },
                   ],
                 },
                 {
                   id: 'tool-design-principles',
-                  title: 'Tool design principles',
+                  title: 'Give tool results clear meanings',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Clear description', body: 'The model selects tools by description — be precise about what the tool does and doesn\'t do.' },
-                        { title: 'Atomic scope', body: 'One tool, one job. Avoid multi-purpose tools that confuse the model.' },
-                        { title: 'Defensive execution', body: 'Validate all model-generated arguments before running. Never execute arbitrary code.' },
-                        { title: 'Error feedback', body: 'Return structured error messages — the model can retry with corrected arguments.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Design the result so the model can distinguish success, missing data and a temporary failure. Derive the customer identity from the authenticated session. The order identifier supplied by the model selects a record within the permitted scope.' },
+                    { type: 'example', title: 'Try three fixtures', body: 'A17 returns label_created. A99 returns unavailable for this customer. A carrier timeout returns temporarily_unavailable. Test that each becomes a different user-facing answer and that the timeout never becomes a claim about the parcel.' },
+                    { type: 'reading-link', title: 'Anthropic · Design tool responses an agent can act on', href: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
                   ],
                 },
               ],
@@ -475,35 +540,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'why-structured-output-matters',
-                  title: 'Why structured output matters',
+                  title: 'Give the interface a contract',
                   blocks: [
-                    { type: 'text', body: 'Parsing free-text LLM output in production is fragile. JSON mode and schema-constrained generation force the model to output valid, predictable structures you can safely parse.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Free text output', points: ['Requires brittle regex', 'Format drifts across calls', 'Jailbreaks can inject prose', 'Hard to validate'] },
-                      right: { title: 'Structured output', points: ['Always valid JSON', 'Schema enforced server-side', 'Resistant to injection', 'Pydantic validates in one line'] },
-                    },
+                    { type: 'text', body: 'A UI may need to route a ticket and decide whether to show a follow-up question. Free-form prose forces the frontend to guess. A schema can specify a queue enum and a required boolean, so the rendering code has a predictable shape.' },
+                    { type: 'example', title: 'Read two responses', body: '{"queue":"billing","needs_followup":false} gives the client both decisions. {"queue":"billing"} also parses as JSON, but leaves the second decision unanswered. A JSON parser checks syntax. A schema validator can reject the missing field.' },
+                    { type: 'reading-link', title: 'OpenAI · Compare JSON mode with Structured Outputs', href: 'https://developers.openai.com/api/docs/guides/structured-outputs' },
                   ],
                 },
                 {
                   id: 'pydantic-instructor',
-                  title: 'Pydantic + instructor',
+                  title: 'Validate before using the result',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'import instructor\nfrom pydantic import BaseModel\nfrom openai import OpenAI\nfrom typing import Literal\n\nclient = instructor.from_openai(OpenAI())\n\nclass Sentiment(BaseModel):\n    label: Literal["positive", "negative", "neutral"]\n    confidence: float  # 0–1\n    reason: str\n\nresult = client.chat.completions.create(\n    model="gpt-4o-mini",\n    response_model=Sentiment,\n    messages=[{"role": "user",\n               "content": "I love this, mostly."}],\n)\nprint(result.label)       # → "positive"\nprint(result.confidence)  # → 0.78' },
+                    { type: 'text', body: 'A typed validator such as Pydantic can check the response at the application boundary. Define required fields, acceptable values and types. If the endpoint supports strict structured output, supply a supported schema there as well. Handle refusals and incomplete responses separately.' },
+                    { type: 'example', title: 'Exercise a minimal validator', body: 'This dependency-free version checks the same two field constraints. Try changing false to the string “false”. A truthy string would produce the wrong UI state if it slipped through.' },
+                    { type: 'code', lang: 'python', body: 'import json\n\nrecord = json.loads(\'{"queue":"billing","needs_followup":false}\')\nvalid = (\n    set(record) == {"queue", "needs_followup"}\n    and record["queue"] in ("billing", "account", "other")\n    and isinstance(record["needs_followup"], bool)\n)\nprint(valid)  # True' },
                   ],
                 },
                 {
                   id: 'when-to-use-each-approach',
-                  title: 'When to use each approach',
+                  title: 'Test meaning after validating shape',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'JSON mode', body: 'Lightweight guarantee of valid JSON. No schema enforcement — you still need to validate fields.' },
-                        { title: 'Structured outputs (OpenAI)', body: 'Schema enforced server-side via constrained decoding. 100% schema compliance.' },
-                        { title: 'instructor / outlines', body: 'Library wrappers that add retry logic, Pydantic validation, and schema generation.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A response can satisfy every structural constraint and still describe the ticket incorrectly. Test both layers. First reject incomplete or invalid records. Then compare valid records against labels assigned to representative tickets.' },
+                    { type: 'example', title: 'Catch a valid mistake', body: '“Please unlock my account” produces {"queue":"billing","needs_followup":false}. Both values are legal. A routing evaluation with an expected account label catches the error. Tightening the boolean type would leave it untouched.' },
+                    { type: 'check', prompt: 'What should the app do if the model response is cut off halfway through the record?', answer: 'Treat it as incomplete and follow a defined fallback or retry policy. Do not treat missing fields as confirmed decisions.' },
+                    { type: 'reading-link', title: 'Structured Outputs guide · Handling incomplete responses and refusals', href: 'https://developers.openai.com/api/docs/guides/structured-outputs' },
                   ],
                 },
               ],
@@ -511,12 +571,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'advanced-prompting-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'In ReAct, what is an "observation"?', options: ['The result returned by a tool', 'The model\'s reasoning trace', 'The user\'s input', 'A system prompt instruction'], answer: 0, explanation: 'After the model emits an Action, your code runs the tool and injects the result as an Observation.' },
-              { id: 'q2', type: 'tf', prompt: 'JSON mode guarantees that all required fields are present.', answer: false, explanation: 'JSON mode only guarantees syntactically valid JSON. Field validation requires schema-constrained generation or a library like instructor.' },
-              { id: 'q3', type: 'mc', prompt: 'What prevents prompt injection in function calling?', options: ['Validating tool arguments before execution', 'Using a larger model', 'Setting temperature to 0', 'Disabling system prompts'], answer: 0, explanation: 'You should always validate model-generated arguments against expected types/ranges before running any tool.' },
-              { id: 'q4', type: 'mc', prompt: 'What advantage do OpenAI Structured Outputs have over JSON mode?', options: ['Schema compliance is enforced server-side, not just syntax', 'Faster inference speed', 'Cheaper token pricing', 'Larger context window'], answer: 0, explanation: 'JSON mode guarantees syntactically valid JSON only. Structured Outputs use constrained decoding to guarantee the response matches your exact schema — missing or extra fields are impossible.' },
-              { id: 'q5', type: 'tf', prompt: 'The LLM decides whether to call a tool or answer directly.', answer: true, explanation: 'Given tool definitions, the model autonomously decides whether a tool call is needed, which tool to use, and what arguments to pass — or whether to respond directly without any tool.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'In the parcel example, which item is an observation?',
+                options: ['The order ID typed by the user', 'The definition of the lookup tool', 'The proposed arguments', 'The carrier’s returned status'],
+                answer: 3, explanation: 'An observation is the result available after the action has run.',
+                review: { lessonId: 'react-tool-use', screenId: 'reason-act', title: 'Connect a question to an observation' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'Parsing a response as JSON proves the required follow-up field is present.',
+                answer: false, explanation: 'An object can be valid JSON and omit a required field. Check its schema.',
+                review: { lessonId: 'structured-output', screenId: 'why-structured-output-matters', title: 'Give the interface a contract' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'An order lookup has valid arguments. What still belongs in the handler?',
+                options: ['Generate an order ID with the model', 'Verify access using the authenticated session', 'Trust the queue selected by the model', 'Treat a timeout as delivery confirmation'],
+                answer: 1, explanation: 'Matching the expected type and format does not establish permission to read that order.',
+                review: { lessonId: 'react-tool-use', screenId: 'tool-design-principles', title: 'Give tool results clear meanings' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'A valid enum value routes an unlock request to billing. Which test detects this?',
+                options: ['Check that the JSON parser succeeds', 'Check only that queue is a string', 'Compare the route with the expected label for that ticket', 'Require the same enum again'],
+                answer: 2, explanation: 'The error is in the meaning of an allowed value, so a labeled task evaluation catches it.',
+                review: { lessonId: 'structured-output', screenId: 'when-to-use-each-approach', title: 'Test meaning after validating shape' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'Seeing a tool-call request is enough to show the user the parcel has shipped.',
+                answer: false, explanation: 'The app still has to run the lookup and inspect the actual observation.',
+                review: { lessonId: 'react-tool-use', screenId: 'function-calling-api', title: 'Follow the call across the boundary' },
+              },
             ],
           },
         },
@@ -542,44 +626,29 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'dense-representations',
-                  title: 'Dense representations',
+                  title: 'Represent a passage as numbers',
                   blocks: [
-                    { type: 'text', body: 'An embedding model encodes text as a dense vector — a list of floating-point numbers (typically 768–3 072 dimensions). Every point in this high-dimensional space represents a piece of text.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Input text', body: 'Any string: word, sentence, paragraph, or document.' },
-                        { title: 'Tokenize', body: 'Same tokenization as generative models.' },
-                        { title: 'Transformer encoder', body: 'Bidirectional attention (BERT-style) processes all tokens.' },
-                        { title: '[CLS] pooling', body: 'The first token\'s output (or mean-pool) is the embedding vector.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Suppose your help center calls its login link a “sign-in email”, while users search for “passwordless login”. A retrieval encoder maps a passage into a fixed-length vector of numbers. Its training makes the relative positions of compatible query and passage vectors useful for matching different wording.' },
+                    { type: 'example', title: 'Follow one article into the index', body: 'Keep article 42, its text “Request a new sign-in email”, and its vector together. When a query vector lands near that article, use ID 42 to fetch the actual instructions. You cannot read the instructions back from a similarity score.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · Semantic search for questions and passages', href: 'https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html' },
                   ],
                 },
                 {
                   id: 'embedding-models-to-know',
-                  title: 'Embedding models to know',
+                  title: 'Pick an encoder for the task',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'OpenAI text-embedding-3', points: ['1 536 or 3 072 dims', 'API-only, no local', '~0.02¢ / 1 K tokens', 'Best all-round quality'] },
-                      right: { title: 'BGE-M3 (open-weight)', points: ['1 024 dims', 'Runs locally on CPU/GPU', 'Free, 8 192 token context', 'Multilingual support'] },
-                    },
+                    { type: 'text', body: 'Matching two similar questions is a symmetric task. Finding a paragraph that answers a short question is asymmetric. Some retrieval models provide different encoding instructions for queries and documents. Follow the model’s prescribed pair so both sides land in a compatible space.' },
+                    { type: 'example', title: 'Build a tiny evaluation set', body: 'Collect queries like “link timed out”, “I lost my second factor” and their correct article IDs. Compare encoders by how often the right article appears in the first few results. Include the languages and product terms your users actually type.' },
+                    { type: 'check', prompt: 'A new encoder also emits 768 numbers. Can you query the old index with it immediately?', answer: 'Matching lengths only make the arithmetic possible. The learned coordinates may be different. Build and test an index with the new model’s document encoder before switching queries.' },
                   ],
                 },
                 {
                   id: 'embedding-do-s-and-don-ts',
-                  title: 'Embedding do\'s and don\'ts',
+                  title: 'Keep text and vectors in sync',
                   blocks: [
-                    { type: 'callout', body: 'Never mix embeddings from different models in the same vector index. The spaces are incompatible — similarity scores will be meaningless.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Chunk before embedding', body: 'Embed 256–512 token chunks, not full documents. Long inputs dilute signal.' },
-                        { title: 'Normalise vectors', body: 'L2-normalise so cosine similarity = dot product — faster at query time.' },
-                        { title: 'Version your model', body: 'If you upgrade embedding models, re-embed everything.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Store a content version alongside each embedding. If article 42 changes from a password-reset procedure to a sign-in email procedure, an old vector can still attract password-reset queries even while the displayed text has changed.' },
+                    { type: 'example', title: 'Plan an encoder migration', body: 'Build a second index from the same document snapshot, record the model and encoding settings, and run your held-out queries against both. Switch the query encoder and index together once the new pair meets your retrieval targets.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · Query and document encoding', href: 'https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html' },
                   ],
                 },
               ],
@@ -591,33 +660,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'similar-meaning-nearby-vectors',
-                  title: 'Similar meaning, nearby vectors',
+                  title: 'Rank candidates by direction',
                   blocks: [
-                    { type: 'text', body: 'Embedding models are trained so that semantically similar texts cluster together in vector space. "dog" and "puppy" land near each other; "dog" and "database" do not.' },
-                    { type: 'callout', body: 'Distance between vectors stands in for difference in meaning. This lets us turn "find similar things" into a geometry problem.' },
+                    { type: 'text', body: 'Imagine a two-dimensional teaching example. A query points in direction (1, 0). Passage A points to (0.8, 0.6) and passage B to (0, 1). All three vectors have length one. The smaller angle between query and A makes A the closer directional match.' },
+                    { type: 'example', title: 'Read the scores', body: 'Cosine similarity equals 1 for identical directions and 0 for perpendicular directions. Here A scores 0.8 and B scores 0. These numbers rank the two candidates. A score of 0.8 does not establish an 80% chance that the passage answers the question.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · How scoring produces a ranked list', href: 'https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html' },
                   ],
                 },
                 {
                   id: 'similarity-metrics',
-                  title: 'Similarity metrics',
+                  title: 'Compute the score yourself',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'Cosine similarity', points: ['Measures angle, ignores magnitude', 'Range: –1 to +1', 'Standard for text', 'Fast with normalised vectors'] },
-                      right: { title: 'Dot product', points: ['Magnitude-sensitive', 'Range: unbounded', 'Used in some retrieval models', 'Faster than cosine if unnormalised'] },
-                    },
+                    { type: 'text', body: 'A dot product sums the products of corresponding coordinates. Cosine divides the dot product by both vector lengths. With unit vectors those lengths are one, so the two scores coincide. Match the scoring method to the encoder and index configuration.' },
+                    { type: 'code', lang: 'python', body: 'from math import hypot\n\ndef cosine(a, b):\n    return sum(x * y for x, y in zip(a, b)) / (hypot(*a) * hypot(*b))\n\nprint(cosine((1, 0), (8, 6)))  # 0.8\nprint(cosine((1, 0), (0, 1)))  # 0.0' },
+                    { type: 'check', prompt: 'Scale (8, 6) to (80, 60). Which score stays the same?', answer: 'Cosine remains 0.8 because the direction stays fixed. Its dot product with (1, 0) grows from 8 to 80.' },
+                    { type: 'reading-link', title: 'pgvector · Distance operators and supported metrics', href: 'https://github.com/pgvector/pgvector' },
                   ],
                 },
                 {
                   id: 'keyword-vs-semantic-search',
-                  title: 'Keyword vs semantic search',
+                  title: 'Match wording and identifiers',
                   blocks: [
-                    { type: 'text', body: 'Keyword search matches exact words. Search "dog" and "puppy" returns nothing. Semantic search finds "puppy" when you search "dog" because their vectors are close.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Keyword (BM25)', points: ['Exact word match', 'Fast, no model needed', 'Misses synonyms', 'Great for proper nouns'] },
-                      right: { title: 'Semantic (ANN)', points: ['Meaning-based match', 'Requires embedding model', 'Handles paraphrases', 'Slower at large scale'] },
-                    },
+                    { type: 'text', body: 'A dense retriever can find related meaning when words differ. A lexical retriever rewards matching terms. The difference matters when a single digit changes which procedure applies.' },
+                    { type: 'example', title: 'Try a paraphrase and a code', body: '“My sign-in email expired” may match “request a fresh login link” with few shared words. For “E-104”, “E-140” is a dangerous near match if it names a different product error. Keep an exact identifier field or a lexical search path alongside semantic retrieval.' },
+                    { type: 'check', prompt: 'How would you detect a search improvement that actually broke code lookups?', answer: 'Report retrieval quality separately for paraphrase queries and identifier queries. A single average can hide a loss in one group.' },
+                    { type: 'reading-link', title: 'Anthropic · Combining semantic retrieval with lexical search', href: 'https://www.anthropic.com/engineering/contextual-retrieval' },
                   ],
                 },
               ],
@@ -625,12 +692,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'embeddings-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What does an embedding model output for a piece of text?', options: ['A fixed-length vector', 'A probability distribution', 'A compressed string', 'A list of tokens'], answer: 0, explanation: 'Embedding models map text to dense float vectors of fixed dimensionality (e.g., 1 536).' },
-              { id: 'q2', type: 'tf', prompt: 'You can mix embeddings from different models in the same index.', answer: false, explanation: 'Different embedding models produce incompatible vector spaces. Always use one model per index.' },
-              { id: 'q3', type: 'mc', prompt: 'Which similarity metric is standard for normalised text embeddings?', options: ['Cosine similarity', 'Euclidean distance', 'Manhattan distance', 'Jaccard index'], answer: 0, explanation: 'Cosine similarity measures the angle between vectors, ignoring magnitude — ideal for normalised embeddings.' },
-              { id: 'q4', type: 'mc', prompt: 'Why should documents be chunked before embedding?', options: ['Long inputs dilute the embedding signal across too many topics', 'Embedding models only accept short text', 'Chunking reduces token costs', 'Vector databases enforce size limits per entry'], answer: 0, explanation: 'Embedding a full document averages over all its topics, making similarity matching imprecise. Shorter chunks produce sharper, more focused vectors for retrieval.' },
-              { id: 'q5', type: 'tf', prompt: 'L2-normalising vectors means cosine similarity equals their dot product.', answer: true, explanation: 'For unit-length vectors, the dot product and cosine similarity are mathematically identical. Normalising upfront eliminates the magnitude division at query time — faster search.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'What should be stored with a passage vector so a result can show the original instructions?',
+                options: ['Only its length', 'Its passage ID and retrievable text', 'The last query score', 'Only a list of model names'],
+                answer: 1, explanation: 'The vector ranks the passage. Its identity links the result back to readable source text.',
+                review: { lessonId: 'text-becomes-vectors', screenId: 'dense-representations', title: 'Represent a passage as numbers' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'Equal output dimensions alone guarantee compatible query and document vectors.',
+                answer: false, explanation: 'Different encoders may learn different coordinates even when both emit the same number of values.',
+                review: { lessonId: 'text-becomes-vectors', screenId: 'embedding-models-to-know', title: 'Pick an encoder for the task' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'For query (1, 0), a passage vector changes from (8, 6) to (80, 60). Which quantity stays constant?',
+                options: ['Its dot product with the query', 'Its vector length', 'Its first coordinate', 'Its cosine similarity with the query'],
+                answer: 3, explanation: 'Both coordinates scale together, so direction and cosine similarity stay fixed.',
+                review: { lessonId: 'meaning-as-distance', screenId: 'similarity-metrics', title: 'Compute the score yourself' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'Users search both paraphrases and precise error codes. What evaluation exposes a regression on codes?',
+                options: ['Report relevance separately for each query type', 'Count the number of vectors', 'Average all vector lengths', 'Score only the paraphrases'],
+                answer: 0, explanation: 'A per-group breakdown can show a drop in identifier lookups even when the overall average rises.',
+                review: { lessonId: 'meaning-as-distance', screenId: 'keyword-vs-semantic-search', title: 'Match wording and identifiers' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'If an indexed passage changes meaning, leaving its old vector can attract stale matches.',
+                answer: true, explanation: 'The ranking would use a representation of the old text while the reader sees the new passage.',
+                review: { lessonId: 'text-becomes-vectors', screenId: 'embedding-do-s-and-don-ts', title: 'Keep text and vectors in sync' },
+              },
             ],
           },
         },
@@ -645,37 +736,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'the-scale-problem',
-                  title: 'The scale problem',
+                  title: 'Start with an exact baseline',
                   blocks: [
-                    { type: 'text', body: 'Brute-force nearest-neighbour search compares a query vector against every stored vector — O(n·d). At 10 million docs × 1 536 dims, that\'s ~15 billion operations per query. Vector databases solve this with Approximate Nearest Neighbour (ANN) indexes.' },
-                    { type: 'callout', body: 'ANN trades a tiny accuracy loss (~1%) for 100–1000× speed-up by pre-building an index structure that narrows the search space.' },
+                    { type: 'text', body: 'An exact nearest-neighbor scan scores every eligible vector and sorts or selects the closest. For n passages with d coordinates, computing every dot product takes work proportional to n × d. Filtering by workspace first can make an exact scan affordable.' },
+                    { type: 'example', title: 'Estimate a query', body: 'With 50,000 eligible passages and 384 coordinates per vector, a full scan visits 19.2 million coordinate pairs. That is a work count, not a latency prediction. Benchmark it on your hardware and query mix before choosing an index.' },
+                    { type: 'reading-link', title: 'pgvector · Exact and approximate nearest-neighbor search', href: 'https://github.com/pgvector/pgvector' },
                   ],
                 },
                 {
                   id: 'hnsw-the-dominant-index',
-                  title: 'HNSW: the dominant index',
+                  title: 'Trade exploration for recall',
                   blocks: [
-                    { type: 'text', body: 'HNSW (Hierarchical Navigable Small World) builds a multi-layer graph. At query time it enters at the top (coarse, few nodes) and descends, greedy-searching toward the query vector at each layer.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Insert', body: 'Each new vector is linked to its k-nearest neighbours at multiple layers.' },
-                        { title: 'Query entry', body: 'Start at top layer, find the closest node.' },
-                        { title: 'Descend', body: 'Move to lower layers (more nodes, finer granularity).' },
-                        { title: 'Return candidates', body: 'Bottom layer returns ef_search nearest candidates.' },
-                      ],
-                    },
+                    { type: 'text', body: 'HNSW builds a layered graph of neighboring vectors. A search navigates a sparse upper layer, then explores a larger neighborhood below. Visiting a subset can speed queries while missing some neighbors an exact search would return.' },
+                    { type: 'example', title: 'Measure recall at five', body: 'An exact query returns A, B, C, D, E. Your approximate index returns A, C, D, F, G. Three of the exact five survived, so recall@5 is 3/5 = 0.60. Try a larger search budget and compare recall and latency on the same query set.' },
+                    { type: 'check', prompt: 'Would recall@5 of 1.0 prove these were good help articles?', answer: 'It proves agreement with exact vector search on that query. Human relevance labels tell you whether the embedding ranking itself found useful articles.' },
+                    { type: 'reading-link', title: 'pgvector · HNSW index options and query-time tuning', href: 'https://github.com/pgvector/pgvector' },
                   ],
                 },
                 {
                   id: 'which-vector-store',
-                  title: 'Which vector store?',
+                  title: 'Choose with a workload test',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'pgvector (Postgres)', points: ['SQL joins with vectors', 'No new infra', 'HNSW or IVFFlat index', 'Best for <10M vectors'] },
-                      right: { title: 'Pinecone / Weaviate', points: ['Fully managed', 'Scales to billions', 'Metadata filtering', 'Higher cost + latency'] },
-                    },
+                    { type: 'text', body: 'Compare storage choices using the filters, writes and latency targets your app actually needs. A Postgres extension can keep vectors next to account metadata. A separately operated search service brings a different deployment and synchronization boundary.' },
+                    { type: 'example', title: 'Test a filtered query', body: 'Time searches scoped to one small workspace as well as one large one. Record p95 latency, recall against exact results, indexing time after an edit, and whether the returned records satisfy the filter. Row count alone cannot select a winner.' },
+                    { type: 'check', prompt: 'A faster index returns only two eligible passages when you requested five. What should you investigate?', answer: 'Check how filters interact with candidate exploration. Compare with exact search on the eligible rows and inspect whether five eligible records exist.' },
+                    { type: 'reading-link', title: 'pgvector · Filtering, iterative scans and monitoring', href: 'https://github.com/pgvector/pgvector' },
                   ],
                 },
               ],
@@ -687,24 +772,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'ingest-embed-and-store',
-                  title: 'Ingest: embed and store',
+                  title: 'Build a searchable collection',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'from openai import OpenAI\nimport psycopg2\n\nclient = OpenAI()\n\ndef embed(text: str) -> list[float]:\n    r = client.embeddings.create(\n        model="text-embedding-3-small",\n        input=text,\n    )\n    return r.data[0].embedding\n\n# Store in pgvector\ncursor.execute(\n    "INSERT INTO docs (content, embedding) VALUES (%s, %s)",\n    (chunk_text, embed(chunk_text)),\n)' },
+                    { type: 'text', body: 'For each passage, store a stable ID, the searchable text, its vector and the version it came from. At query time you need both the number used for ranking and the text that explains the result.' },
+                    { type: 'example', title: 'Make a miniature index', body: 'Imagine two help pages, login and delivery. For a transparent example, assign hand-made unit vectors (0.8, 0.6) and (0, 1). A real application would obtain these coordinates from a retrieval encoder and replace the record when a passage changes.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · Index and search a corpus', href: 'https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html' },
                   ],
                 },
                 {
                   id: 'query-find-similar-chunks',
-                  title: 'Query: find similar chunks',
+                  title: 'Run an exact search locally',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'def search(query: str, top_k: int = 5):\n    q_vec = embed(query)\n    # <-> is cosine distance in pgvector\n    cursor.execute("""\n        SELECT content, 1 - (embedding <=> %s) AS score\n        FROM docs\n        ORDER BY embedding <=> %s\n        LIMIT %s\n    """, (q_vec, q_vec, top_k))\n    return cursor.fetchall()\n\nresults = search("How does attention work?")\nfor content, score in results:\n    print(f"{score:.3f}  {content[:80]}")' },
+                    { type: 'text', body: 'Encode the query in the compatible space, score eligible passages and return the highest scores with their passage IDs. The toy vectors below let you run the ranking without an API key or a database.' },
+                    { type: 'code', lang: 'python', body: 'pages = {"login": (0.8, 0.6), "delivery": (0.0, 1.0)}\nquery = (1.0, 0.0)\n\ndef score(page):\n    return sum(a * b for a, b in zip(query, pages[page]))\n\nfor page in sorted(pages, key=score, reverse=True):\n    print(page, score(page))  # login 0.8, then delivery 0.0' },
+                    { type: 'check', prompt: 'Change the query to (0, 1). Which article wins?', answer: 'Delivery scores 1.0 and login scores 0.6. Changing the query changed both scores without modifying the stored passages.' },
                   ],
                 },
                 {
                   id: 'hybrid-search',
-                  title: 'Hybrid search',
+                  title: 'Combine two rankings by position',
                   blocks: [
-                    { type: 'text', body: 'Pure semantic search misses exact keyword matches (names, codes, IDs). Hybrid search combines BM25 keyword scores with vector similarity, then fuses them with Reciprocal Rank Fusion (RRF).' },
-                    { type: 'callout', body: 'Rule of thumb: start with semantic-only. Add BM25 hybrid when users search for proper nouns, product codes, or technical terms the embedding model struggles with.' },
+                    { type: 'text', body: 'Lexical and vector searches use different score scales. Reciprocal rank fusion (RRF) assigns a contribution of 1/(k + rank) for each list containing a document, then adds the contributions. Rank starts at one. The constant k controls how strongly early positions count.' },
+                    { type: 'example', title: 'Fuse a tiny pair of lists', body: 'Suppose lexical search ranks [A, B] and vector search ranks [C, B]. Use k = 1 for easy arithmetic. A and C each earn 1/2. B earns 1/3 from each list, totaling 2/3, and moves to first place.' },
+                    { type: 'check', prompt: 'If neither retriever finds the correct article, can fusion recover it?', answer: 'Fusion reorders the union of supplied candidates. To recover a missing article, improve first-stage coverage or the indexed content.' },
+                    { type: 'reading-link', title: 'Microsoft Learn · Work through reciprocal rank fusion', href: 'https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking' },
                   ],
                 },
               ],
@@ -712,12 +803,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'vector-dbs-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'Why is brute-force search impractical at millions of vectors?', options: ['O(n·d) complexity per query', 'Vectors can\'t be stored in RAM', 'Cosine similarity isn\'t commutative', 'Postgres doesn\'t support floats'], answer: 0, explanation: 'Comparing a query against every vector scales linearly with both n (docs) and d (dimensions).' },
-              { id: 'q2', type: 'mc', prompt: 'What does ANN trade for speed?', options: ['A small loss in recall accuracy', 'Vector dimensionality', 'Storage space', 'Query latency'], answer: 0, explanation: 'ANN indexes sacrifice a small fraction of recall (~1–5%) to achieve orders-of-magnitude faster search.' },
-              { id: 'q3', type: 'tf', prompt: 'pgvector supports HNSW indexes.', answer: true, explanation: 'pgvector added HNSW support in v0.5.0, alongside IVFFlat.' },
-              { id: 'q4', type: 'mc', prompt: 'What is hybrid search?', options: ['Combining BM25 keyword scores with vector similarity scores', 'Searching two separate vector databases in parallel', 'Using two different embedding models for the same query', 'Combining HNSW and IVFFlat indexes'], answer: 0, explanation: 'Hybrid search fuses keyword (BM25) and semantic (ANN) retrieval, usually via Reciprocal Rank Fusion (RRF). This handles both proper nouns and paraphrase-based queries.' },
-              { id: 'q5', type: 'tf', prompt: 'pgvector is a good fit for vector collections exceeding one billion entries.', answer: false, explanation: 'pgvector performs well up to roughly 10M vectors. At billion-scale, fully managed solutions like Pinecone or Weaviate are more appropriate — pgvector\'s HNSW build time and memory usage become prohibitive.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'How many coordinate pairs are visited when scoring 50,000 vectors of length 384 in a full scan?',
+                options: ['50,384', '384,000', '19,200,000', '50,000'],
+                answer: 2, explanation: 'Each of the 50,000 passages contributes 384 coordinates, giving 19.2 million pairs.',
+                review: { lessonId: 'why-vector-dbs', screenId: 'the-scale-problem', title: 'Start with an exact baseline' },
+              },
+              {
+                id: 'q2', type: 'mc', prompt: 'An approximate top five contains three of the exact top five. What is recall@5 against the exact baseline?',
+                options: ['0.40', '0.60', '0.80', '1.00'],
+                answer: 1, explanation: 'Three retrieved exact neighbors divided by five expected neighbors gives 0.60.',
+                review: { lessonId: 'why-vector-dbs', screenId: 'hnsw-the-dominant-index', title: 'Trade exploration for recall' },
+              },
+              {
+                id: 'q3', type: 'tf', prompt: 'A row count alone establishes which vector store meets a workload’s latency target.',
+                answer: false, explanation: 'Filters, hardware, index configuration and query mix affect the observed latency.',
+                review: { lessonId: 'why-vector-dbs', screenId: 'which-vector-store', title: 'Choose with a workload test' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'What does reciprocal rank fusion use to combine lexical and dense search results?',
+                options: ['Only raw cosine values', 'Average token lengths', 'Only the lexical scores', 'Positions of each document in the ranked lists'],
+                answer: 3, explanation: 'RRF sums rank-dependent contributions, so incompatible raw score scales can be combined.',
+                review: { lessonId: 'semantic-search-code', screenId: 'hybrid-search', title: 'Combine two rankings by position' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'With unit vectors, the toy search can change its ranking by changing only the query.',
+                answer: true, explanation: 'A different query changes its dot product with each stored passage vector.',
+                review: { lessonId: 'semantic-search-code', screenId: 'query-find-similar-chunks', title: 'Run an exact search locally' },
+              },
             ],
           },
         },
@@ -743,35 +858,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'the-knowledge-problem',
-                  title: 'The knowledge problem',
+                  title: 'Answer from a changing handbook',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'LLM alone', points: ['Knowledge frozen at training cutoff', 'Hallucinations on specific facts', 'Can\'t cite sources', 'Retraining is expensive'] },
-                      right: { title: 'LLM + RAG', points: ['Knowledge updated by adding docs', 'Grounded in retrieved evidence', 'Returns sources for verification', 'No retraining required'] },
-                    },
+                    { type: 'text', body: 'A support assistant must tell a customer when annual-plan cancellation is available. Even a fluent model may have seen a different company’s rule or an older edition. Retrieval-augmented generation (RAG) supplies selected source material when the question arrives.' },
+                    { type: 'example', title: 'Test a policy change', body: 'Last month your handbook said 30 days. Today section P7 says “Annual plans may be cancelled within 14 days of purchase.” Ask the same question before and after updating the searchable copy. Inspect which version actually entered the prompt.' },
+                    { type: 'reading-link', title: 'Lewis et al. · Retrieval-augmented generation for knowledge-intensive tasks', href: 'https://arxiv.org/abs/2005.11401' },
                   ],
                 },
                 {
                   id: 'the-rag-intuition',
-                  title: 'The RAG intuition',
+                  title: 'Check evidence and answer separately',
                   blocks: [
-                    { type: 'callout', body: 'RAG is open-book exam vs closed-book. The LLM alone must recall from memory. With RAG, it looks up the relevant pages first, then writes the answer.' },
-                    { type: 'text', body: 'This is why RAG dramatically reduces hallucination for factual queries — the model is reading, not remembering.' },
+                    { type: 'text', body: 'A RAG system can fail in two places. Retrieval can miss the relevant passage. Generation can mishandle a passage that was retrieved. Save the retrieved IDs alongside the answer so you can tell those failures apart.' },
+                    { type: 'example', title: 'Diagnose two wrong answers', body: 'Run 1 retrieves only P3, a monthly-plan policy, and replies “30 days”. First investigate retrieval. Run 2 retrieves the current annual P7 and still replies “30 days”. Now inspect conflicting context, the prompt and the generator.' },
+                    { type: 'check', prompt: 'Does a citation to P7 establish that an answer is supported?', answer: 'Compare the claim with the passage. “All plans have 14 days” goes beyond P7 even if the citation is genuine.' },
+                    { type: 'reading-link', title: 'Anthropic · Measuring failures to retrieve the evidence', href: 'https://www.anthropic.com/engineering/contextual-retrieval' },
                   ],
                 },
                 {
                   id: 'when-not-to-use-rag',
-                  title: 'When NOT to use RAG',
+                  title: 'Choose the right source of truth',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Reasoning-heavy tasks', body: 'If the task is logic, code, or maths — not factual recall — RAG adds latency for no gain.' },
-                        { title: 'Very small knowledge bases', body: 'If the full corpus fits in one context window, just include it all.' },
-                        { title: 'Real-time data', body: 'If you need live data (prices, weather), use a tool call instead of a static index.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Use document retrieval when the answer depends on finding relevant text. When the customer asks whether their particular refund has cleared, a transaction record can answer more directly. A single request can need both sources.' },
+                    { type: 'example', title: 'Split a two-part question', body: '“Am I eligible, and has my refund been sent?” Retrieve the applicable policy for eligibility and look up the authorized transaction for payment status. If the lookup is unavailable, explain what the policy says and leave payment status unresolved.' },
+                    { type: 'check', prompt: 'What should the app do when it has only a policy for annual plans and the user never named their plan?', answer: 'Ask which plan they have or give a clearly conditional answer. The retrieved passage cannot determine the customer’s plan.' },
                   ],
                 },
               ],
@@ -783,39 +893,37 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'ingest-pipeline',
-                  title: 'Ingest pipeline',
+                  title: 'Turn source pages into evidence',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Load documents', body: 'PDFs, HTML, Notion, Confluence — any source of text.' },
-                        { title: 'Chunk', body: 'Split into overlapping ~512-token chunks with metadata (source, page, date).' },
-                        { title: 'Embed', body: 'Run each chunk through an embedding model → vector.' },
-                        { title: 'Store', body: 'Insert (vector, metadata, text) into a vector database.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Ingestion prepares material before a user asks a question. Preserve enough metadata to trace every chunk back to its document, revision and access scope. Otherwise the model might quote a sentence nobody can verify or retrieve an obsolete rule.' },
+                    { type: 'example', title: 'Index a single clause', body: 'Split handbook revision 8 at its headings. Store the annual-plan clause with chunk ID P7-r8, heading “Cancellation”, source ID P7 and its workspace. Embed the chunk and publish the text and vector together. Retire superseded chunks when the revision goes live.' },
+                    { type: 'reading-link', title: 'Microsoft Learn · Preparing chunks for retrieval', href: 'https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents' },
                   ],
                 },
                 {
                   id: 'query-pipeline',
-                  title: 'Query pipeline',
+                  title: 'Trace a question through retrieval',
                   blocks: [
+                    { type: 'text', body: 'The question takes a different path from the source document. Follow the records below and notice where you could observe a failure before it reaches the customer.' },
                     {
-                      type: 'steps',
-                      items: [
-                        { title: 'Embed query', body: 'Run the user\'s question through the same embedding model.' },
-                        { title: 'Retrieve', body: 'ANN search returns top-k most similar chunks (k=5–20).' },
-                        { title: 'Augment prompt', body: 'Insert retrieved chunks into the prompt as context.' },
-                        { title: 'Generate', body: 'LLM synthesises an answer from the provided context.' },
+                      type: 'walkthrough', label: 'Follow the annual-plan question',
+                      frames: [
+                        { title: 'Question', body: '“Can I cancel an annual plan after ten days?” The app obtains the workspace from the session and encodes the question for retrieval.' },
+                        { title: 'Candidates', body: 'Search within the allowed workspace. The current annual-plan chunk P7-r8 and a monthly-plan chunk P3-r4 are candidates. Select evidence for the annual plan.' },
+                        { title: 'Model input', body: 'The generator receives the user question and the text of P7-r8, including the 14-day window. Document IDs alone would provide no policy wording.' },
+                        { title: 'Answer and evidence', body: '“Yes, ten days is within the 14-day annual-plan window [P7-r8].” The UI can resolve the ID to the source. Check that the passage supports the condition and the conclusion.' },
                       ],
                     },
+                    { type: 'reading-link', title: 'RAG paper · How retrieval conditions generation', href: 'https://arxiv.org/abs/2005.11401' },
                   ],
                 },
                 {
                   id: 'the-augmented-prompt',
-                  title: 'The augmented prompt',
+                  title: 'Make missing evidence visible',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'def rag_prompt(query: str, chunks: list[str]) -> str:\n    context = "\\n\\n---\\n\\n".join(chunks)\n    return f"""Answer based only on the context below.\nIf the answer is not in the context, say "I don\'t know."\n\nContext:\n{context}\n\nQuestion: {query}\nAnswer:"""' },
+                    { type: 'text', body: 'Give the generator a question, labeled passages and a clear response contract. Ask for a passage identifier for each policy claim. Define how to handle insufficient material so you can test it on questions the handbook cannot answer.' },
+                    { type: 'example', title: 'Remove a crucial passage', body: 'Send only “P3: Monthly subscriptions renew automatically” and ask about the annual cancellation window. A useful response identifies the missing annual terms. An answer of “14 days” would be unsupported in this run, even if that happens to be the real policy.' },
+                    { type: 'check', prompt: 'Which change requires re-embedding documents: changing answer formatting or switching to an incompatible retrieval encoder?', answer: 'Switching encoders requires compatible document vectors. You can change the generator’s output format and evaluate it with the existing index.' },
                   ],
                 },
               ],
@@ -823,12 +931,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'rag-basics-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What problem does RAG primarily solve?', options: ['Stale knowledge and hallucination on specific facts', 'Slow inference speed', 'High training cost', 'Context window limits'], answer: 0, explanation: 'RAG grounds the LLM in retrieved documents, preventing fabrication of facts not in its training data.' },
-              { id: 'q2', type: 'mc', prompt: 'Which component must be the same in ingest and query pipelines?', options: ['The embedding model', 'The LLM', 'The chunk size', 'The vector database'], answer: 0, explanation: 'Query and document embeddings must come from the same model — otherwise the vector spaces are incompatible.' },
-              { id: 'q3', type: 'tf', prompt: 'RAG is better than a tool call for retrieving live stock prices.', answer: false, explanation: 'RAG uses a static index. Live data requires a tool call (API) at query time.' },
-              { id: 'q4', type: 'mc', prompt: 'What should a RAG prompt instruct the model to say when the answer is not in the retrieved context?', options: ['"I don\'t know"', 'Its best guess from pre-training', 'Nothing — stop generating', 'A generic legal disclaimer'], answer: 0, explanation: 'Explicitly instructing the model to admit uncertainty prevents it from hallucinating content not present in the retrieved chunks — the main risk in RAG systems.' },
-              { id: 'q5', type: 'tf', prompt: 'The LLM and embedding model in a RAG pipeline can be upgraded independently.', answer: true, explanation: 'The embedding model owns retrieval; the LLM owns generation — they are separate components. Upgrading the LLM does not require re-embedding your document corpus, and vice versa.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'The answer gives last month’s deadline and the retrieved text contains only last month’s policy. Where would you investigate first?',
+                options: ['Response formatting', 'The visible citation style', 'Index freshness and retrieval', 'The maximum output length'],
+                answer: 2, explanation: 'The generator never received the current policy. Check ingestion and the selected passages first.',
+                review: { lessonId: 'why-rag', screenId: 'the-rag-intuition', title: 'Check evidence and answer separately' },
+              },
+              {
+                id: 'q2', type: 'mc', prompt: 'Which change requires new compatible document vectors?',
+                options: ['Changing the response to bullets', 'Changing font size', 'Adding a citation to the UI', 'Switching to an incompatible retrieval encoder'],
+                answer: 3, explanation: 'The query and document representations need compatible coordinates.',
+                review: { lessonId: 'rag-architecture', screenId: 'the-augmented-prompt', title: 'Make missing evidence visible' },
+              },
+              {
+                id: 'q3', type: 'tf', prompt: 'A document describing refund processing establishes whether a specific payment has cleared.',
+                answer: false, explanation: 'The status of that transaction requires a current authorized record.',
+                review: { lessonId: 'why-rag', screenId: 'when-not-to-use-rag', title: 'Choose the right source of truth' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'What should the generator receive to ground the annual-plan answer?',
+                options: ['Only the document ID', 'The applicable passage text and its identifier', 'Only a similarity score', 'The number of documents in the index'],
+                answer: 1, explanation: 'The text contains the policy. Its ID allows the reader to trace the generated claim.',
+                review: { lessonId: 'rag-architecture', screenId: 'query-pipeline', title: 'Trace a question through retrieval' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'A response can cite the correct policy and still overstate who qualifies.',
+                answer: true, explanation: 'An annual-plan clause cannot support a claim about every plan.',
+                review: { lessonId: 'why-rag', screenId: 'the-rag-intuition', title: 'Check evidence and answer separately' },
+              },
             ],
           },
         },
@@ -843,33 +975,30 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'why-chunking-matters',
-                  title: 'Why chunking matters',
+                  title: 'Keep the exception with the rule',
                   blocks: [
-                    { type: 'text', body: 'Chunk size is the single biggest lever in RAG quality. Too small: each chunk lacks context. Too large: the embedding averages over too much text and retrieval becomes imprecise.' },
-                    { type: 'callout', body: 'Start with 512 tokens, 50-token overlap. Measure retrieval recall before optimising further.' },
+                    { type: 'text', body: 'A retrieval unit needs enough local context to answer a question and enough focus to match the query. Splitting at a fixed length can separate a rule from its exception. Embedding an entire manual can bury the same rule among unrelated topics.' },
+                    { type: 'example', title: 'Cut at the wrong boundary', body: 'The handbook says “Returns are accepted within 30 days. Customized items are excluded.” If a split puts the second sentence alone, searching “Can I return an engraved item?” might retrieve only the general rule. Keep the heading and exception accessible together.' },
+                    { type: 'reading-link', title: 'Microsoft Learn · Trade-offs in document chunking', href: 'https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents' },
                   ],
                 },
                 {
                   id: 'chunking-approaches',
-                  title: 'Chunking approaches',
+                  title: 'Compare boundaries with real questions',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Fixed-size', body: 'Split every N tokens regardless of structure. Fast, predictable, but cuts sentences mid-thought.' },
-                        { title: 'Sentence / paragraph', body: 'Split on natural boundaries. Better coherence, variable size.' },
-                        { title: 'Semantic chunking', body: 'Embed sentences; split where embedding similarity drops. Best quality, most expensive.' },
-                        { title: 'Document-aware', body: 'Respect headings, sections, tables. Requires parsing (Unstructured, Docling).' },
-                      ],
-                    },
+                    { type: 'text', body: 'Fixed-size windows are simple to reproduce. Overlap repeats text near a boundary. Heading-aware splitting can preserve sections, while semantic splitting looks for topic changes. Each choice changes the set of passages your retriever can return.' },
+                    { type: 'example', title: 'Measure a boundary failure', body: 'Index the same handbook twice, once in fixed windows and once by heading. For ten exception questions, record whether the top results include both the rule and exception. Also count duplicate text entering the prompt. Additional overlap may improve coverage while wasting context.' },
+                    { type: 'check', prompt: 'Why could a heading-aware splitter still fail?', answer: 'A long section may contain several policies, or a rule may refer to a different section. Inspect retrieved text and follow cross-references where needed.' },
                   ],
                 },
                 {
                   id: 'parent-child-chunking',
-                  title: 'Parent-child chunking',
+                  title: 'Search narrowly and read in context',
                   blocks: [
-                    { type: 'text', body: 'Store small chunks (128 tokens) for precise retrieval, but return the parent chunk (512+ tokens) to the LLM. Small = better recall. Big = better context for generation.' },
-                    { type: 'code', lang: 'python', body: '# Store child → parent mapping\nfor parent_chunk in split(doc, size=512):\n    for child in split(parent_chunk, size=128):\n        db.insert(\n            embedding=embed(child),\n            metadata={"parent_id": parent_chunk.id,\n                      "parent_text": parent_chunk.text}\n        )\n\n# At query time, retrieve child, return parent\nresults = db.search(query_vec, top_k=10)\nparent_texts = [r.metadata["parent_text"] for r in results]' },
+                    { type: 'text', body: 'A parent-child design indexes small passages for matching and retains a link to the enclosing section. Once a child matches, fetch its parent for the generator. This lets the search unit and the reading unit serve different needs.' },
+                    { type: 'example', title: 'Follow the parent ID', body: 'Child C9 says “Customized items are excluded” and points to parent R2, “Returns”. A match on C9 fetches R2, which supplies the normal 30-day rule and its exception. Deduplicate parents when multiple children point at R2.' },
+                    { type: 'check', prompt: 'Why avoid returning the whole handbook for each child match?', answer: 'Repeated, unrelated sections consume the context budget and make the evidence harder to locate. Fetch the smallest parent that restores the needed context.' },
+                    { type: 'reading-link', title: 'Anthropic · How isolated chunks lose their context', href: 'https://www.anthropic.com/engineering/contextual-retrieval' },
                   ],
                 },
               ],
@@ -881,35 +1010,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'the-two-stage-retrieval-pattern',
-                  title: 'The two-stage retrieval pattern',
+                  title: 'Separate finding from ordering',
                   blocks: [
-                    { type: 'text', body: 'ANN retrieval is fast but imprecise — it uses embedding similarity as a proxy for relevance. Re-ranking adds a second, slower model that scores (query, chunk) pairs directly for relevance.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Stage 1: ANN recall', body: 'Retrieve top 50–100 candidates fast with vector search.' },
-                        { title: 'Stage 2: re-rank', body: 'Cross-encoder scores each (query, candidate) pair. Return top 5–10.' },
-                        { title: 'Augment', body: 'Pass re-ranked results to LLM.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A first-stage retriever quickly finds plausible passages. A second-stage ranker spends more computation on that shortlist. The first stage needs coverage. The second needs to put the most useful of the available candidates near the top.' },
+                    { type: 'example', title: 'Locate the bottleneck', body: 'For “Can I return an engraved item?”, the exception ranks 12th in a list of 20. A reranker can move it into the two passages you send to the generator. If you retrieve only ten candidates, it will never reach the reranker.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · The retrieve-and-rerank pipeline', href: 'https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html' },
                   ],
                 },
                 {
                   id: 'cross-encoders-vs-bi-encoders',
-                  title: 'Cross-encoders vs bi-encoders',
+                  title: 'See both texts together',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'Bi-encoder (ANN stage)', points: ['Query and doc encoded separately', 'Pre-computed doc vectors', 'Milliseconds per query', 'Lower accuracy'] },
-                      right: { title: 'Cross-encoder (re-rank)', points: ['Query + doc fed jointly', 'No pre-computation', '100ms+ per candidate', 'Much higher accuracy'] },
-                    },
+                    { type: 'text', body: 'A bi-encoder encodes the query and passage separately, so passage vectors can be computed in advance. A cross-encoder reads the pair jointly and produces a relevance score. It can use detailed interactions between the question and wording of a candidate, at the cost of scoring each pair.' },
+                    { type: 'example', title: 'Compare two candidate pairs', body: 'Pair the query about engraving with “return label instructions”, then with “customized products, including engraved items, are final sale”. The latter directly settles eligibility. Both contain returns-related terms, so a first-stage match alone may leave them in the wrong order.' },
+                    { type: 'check', prompt: 'With 30 candidates for each of 10 queries, how many query–passage pairs need scores?', answer: '300 pairs. Batching can reduce overhead, but the cross-encoder still has 300 distinct pairs to evaluate.' },
+                    { type: 'reading-link', title: 'Sentence Transformers · Why use a cross-encoder on a shortlist?', href: 'https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html' },
                   ],
                 },
                 {
                   id: 'cohere-rerank-in-practice',
-                  title: 'Cohere Rerank in practice',
+                  title: 'Evaluate the order you send downstream',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'import cohere\n\nco = cohere.Client(api_key)\n\n# Rerank 50 candidates from ANN search\nreranked = co.rerank(\n    model="rerank-english-v3.0",\n    query=user_query,\n    documents=[r.text for r in ann_results],\n    top_n=5,\n)\n\ntop_chunks = [\n    ann_results[r.index].text\n    for r in reranked.results\n]\n# Pass top_chunks to LLM' },
+                    { type: 'text', body: 'A reranking call takes a query and an ordered candidate list. Keep the original IDs: when the service returns result indices, use them to retrieve the corresponding passage and metadata. A score belongs to a particular query and passage.' },
+                    { type: 'example', title: 'Map indices back to evidence', body: 'Candidates arrive as [R1 general terms, R2 customized items, R3 mailing labels]. If the service returns indices [1, 0], the new order is R2 then R1. Using one-based indexing here would attach the wrong text and citation.' },
+                    { type: 'check', prompt: 'Which two measurements distinguish a weak retriever from a weak reranker?', answer: 'Check whether the labeled passage appears anywhere in the first-stage pool. For queries where it does, check its position in the final list. Also time both stages on the same queries.' },
+                    { type: 'reading-link', title: 'Cohere · Read a rerank response and its document indices', href: 'https://docs.cohere.com/reference/rerank' },
                   ],
                 },
               ],
@@ -917,12 +1042,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'advanced-rag-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What is the main advantage of parent-child chunking?', options: ['Small chunks for precise retrieval, large context returned to LLM', 'Faster indexing', 'Smaller vector index', 'Lower embedding costs'], answer: 0, explanation: 'Child chunks give precise ANN matches; returning the parent chunk provides more context for the LLM to generate a complete answer.' },
-              { id: 'q2', type: 'mc', prompt: 'What does a cross-encoder do that a bi-encoder cannot?', options: ['Score query and document jointly in one pass', 'Pre-compute document embeddings', 'Perform ANN search', 'Generate summaries'], answer: 0, explanation: 'Cross-encoders concatenate query and document as one input, allowing deep cross-attention and much more accurate relevance scoring.' },
-              { id: 'q3', type: 'tf', prompt: 'Re-ranking replaces ANN search in a two-stage pipeline.', answer: false, explanation: 'Re-ranking is stage 2 — it refines the top-k from ANN (stage 1). Both are needed: ANN for speed, re-ranking for accuracy.' },
-              { id: 'q4', type: 'mc', prompt: 'What is Reciprocal Rank Fusion (RRF)?', options: ['A method to merge ranked lists from multiple retrieval systems', 'A type of cross-encoder re-ranking model', 'A vector index algorithm', 'An embedding normalisation technique'], answer: 0, explanation: 'RRF combines rank positions from multiple retrieval systems (e.g., BM25 and ANN) into one fused list without needing to normalise raw scores across systems.' },
-              { id: 'q5', type: 'tf', prompt: 'Semantic chunking is cheaper than fixed-size chunking.', answer: false, explanation: 'Semantic chunking embeds every sentence and measures similarity drops, requiring many embedding calls. Fixed-size chunking requires no model at all — it is the cheapest strategy.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'A matched child passage says “customized items are excluded”. Why fetch its parent section?',
+                options: ['To recover the rule and its scope', 'To bypass the client’s context limit', 'To skip searching for the child', 'To guarantee the answer is correct'],
+                answer: 0, explanation: 'The surrounding section can explain what customized items are excluded from.',
+                review: { lessonId: 'chunking-strategies', screenId: 'parent-child-chunking', title: 'Search narrowly and read in context' },
+              },
+              {
+                id: 'q2', type: 'mc', prompt: 'Which operation describes a cross-encoder reranker?',
+                options: ['Precompute a single query-independent score per passage', 'Merge ranks from separate lists', 'Read a query and a candidate jointly to score their relevance', 'Split a document by heading'],
+                answer: 2, explanation: 'The score depends on interactions between the particular query and candidate.',
+                review: { lessonId: 'reranking', screenId: 'cross-encoders-vs-bi-encoders', title: 'See both texts together' },
+              },
+              {
+                id: 'q3', type: 'tf', prompt: 'A reranker working on ten passages can promote a relevant passage ranked twelfth by the first-stage retriever.',
+                answer: false, explanation: 'That passage never entered its candidate set. Increase coverage or improve the first stage.',
+                review: { lessonId: 'reranking', screenId: 'the-two-stage-retrieval-pattern', title: 'Separate finding from ordering' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'For candidates [general, custom, mailing], which passage corresponds to zero-based result index 1?',
+                options: ['general', 'custom', 'mailing', 'none'],
+                answer: 1, explanation: 'The result index points back to the input order. Resolve that ID before displaying a citation.',
+                review: { lessonId: 'reranking', screenId: 'cohere-rerank-in-practice', title: 'Evaluate the order you send downstream' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'Increasing overlap can add duplicate text to the generation context.',
+                answer: true, explanation: 'Adjacent chunks deliberately share text. If both are retrieved, the repeated portion uses context space twice.',
+                review: { lessonId: 'chunking-strategies', screenId: 'chunking-approaches', title: 'Compare boundaries with real questions' },
+              },
             ],
           },
         },
@@ -949,38 +1098,38 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'chatbot-vs-agent',
-                  title: 'Chatbot vs agent',
+                  title: 'Decide who chooses the next step',
                   blocks: [
-                    { type: 'text', body: 'A chatbot takes one input and returns one output. An agent takes a goal and iterates — calling tools, observing results, and deciding what to do next — until the goal is met or it hits a step limit.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Chatbot', points: ['One turn: input → output', 'No external actions', 'No working memory', 'Response is always final'] },
-                      right: { title: 'Agent', points: ['Multi-turn loop until done', 'Calls tools and APIs', 'Maintains step-by-step state', 'Acts, then re-evaluates'] },
-                    },
+                    { type: 'text', body: 'A workflow follows a sequence you specify in code. An agent can choose a next action based on what it just observed. For a known task such as looking up one order and formatting its status, a fixed workflow may be enough. A request with missing or conflicting details can need branching.' },
+                    { type: 'example', title: 'Find the delayed parcel', body: 'A customer asks why a parcel is late and gives an order ID. The order may have no tracking number, one parcel, or multiple shipments. An agent can inspect the order first, then decide which carrier lookup or clarification is appropriate.' },
+                    { type: 'reading-link', title: 'Anthropic · Workflows, agents and when each fits', href: 'https://www.anthropic.com/engineering/building-effective-agents' },
                   ],
                 },
                 {
                   id: 'observe-think-act',
-                  title: 'Observe → think → act',
+                  title: 'Follow a parcel investigation',
                   blocks: [
-                    { type: 'callout', body: 'The core loop: Observe (task + tool results) → Think (LLM decides what to do) → Act (call tool or answer) → Observe the new result → repeat.' },
+                    { type: 'text', body: 'At each turn, the application supplies the observations so far and the tools available. The model can request an action or produce an answer. The application executes authorized actions, records the results and determines whether another turn is allowed.' },
                     {
-                      type: 'steps',
-                      items: [
-                        { title: 'Observe', body: 'Receive the task plus any tool results from the previous step.' },
-                        { title: 'Think', body: 'The LLM reasons about the next action — call a tool, or produce a final answer.' },
-                        { title: 'Act', body: 'Execute the chosen tool. The result becomes the next observation.' },
-                        { title: 'Terminate', body: 'The loop exits when the LLM produces a final answer, hits the step limit, or encounters a fatal error.' },
+                      type: 'walkthrough', label: 'Follow the parcel lookup',
+                      frames: [
+                        { title: 'Start', body: 'The customer asks about order A17. The agent requests an order lookup using their authenticated session.' },
+                        { title: 'Observe the order', body: 'The order tool returns two tracking IDs, T1 and T2. The agent requests carrier status for the two parcels.' },
+                        { title: 'Observe the carrier', body: 'T1 was delivered. T2 is awaiting pickup. The evidence now supports separate answers for each parcel.' },
+                        { title: 'Finish', body: 'Report both statuses. No tool supplied a cause for the pickup delay, so leave the cause open. The run ends with the observations available for review.' },
                       ],
                     },
+                    { type: 'reading-link', title: 'ReAct paper · Acting on observations', href: 'https://arxiv.org/abs/2210.03629' },
                   ],
                 },
                 {
                   id: 'controlling-the-loop',
-                  title: 'Controlling the loop',
+                  title: 'Recognize when to stop',
                   blocks: [
-                    { type: 'text', body: 'Unconstrained agent loops are expensive and dangerous. Always cap iterations and handle tool failures explicitly — the model must be able to reason about errors, not just crash.' },
-                    { type: 'code', lang: 'python', body: 'def run_agent(task: str, tools: list, max_steps: int = 10) -> str:\n    messages = [{"role": "user", "content": task}]\n    for _ in range(max_steps):\n        resp = client.chat.completions.create(\n            model="gpt-4o", messages=messages, tools=tools\n        )\n        msg = resp.choices[0].message\n        if not msg.tool_calls:   # LLM chose to answer directly\n            return msg.content\n        for tc in msg.tool_calls:  # execute and feed result back\n            result = execute_tool(tc)\n            messages.append(tool_result_msg(tc, result))\n    return "Agent reached step limit without an answer."' },
+                    { type: 'text', body: 'Define an outcome and a budget for the loop. Count tool calls or turns, set a timeout, and distinguish successful completion from running out of attempts. A final model message alone cannot prove the user’s goal was achieved.' },
+                    { type: 'example', title: 'Break a repeated lookup', body: 'The carrier times out twice for T2. The order lookup still established that there are two parcels. End the run with the available status, what remains unknown and a retry option. Recording a partial result helps a later retry resume without inventing progress.' },
+                    { type: 'check', prompt: 'The response says “both delivered” and the loop ended normally. What should your evaluation check?', answer: 'Compare the claim to the tool observations. A clean stop describes program control flow. Task success requires a supported answer for each parcel.' },
+                    { type: 'reading-link', title: 'Anthropic · Stopping conditions for agent loops', href: 'https://www.anthropic.com/engineering/building-effective-agents' },
                   ],
                 },
               ],
@@ -992,36 +1141,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'four-types-of-memory',
-                  title: 'Four types of memory',
+                  title: 'Choose what deserves to persist',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Working (in-context)', body: 'The conversation and tool call history within the current session. Cheap to access, lost when the session ends.' },
-                        { title: 'Episodic (external)', body: 'Past conversations stored in a database. Retrieved by similarity at the start of a new session.' },
-                        { title: 'Semantic (knowledge)', body: 'Persistent facts about the user or domain — a curated vector store the agent queries at any time.' },
-                        { title: 'Procedural (system prompt)', body: 'The agent\'s instructions and tool definitions baked into the system prompt at startup.' },
-                      ],
-                    },
+                    { type: 'text', body: 'An agent may need working state for this thread and longer-lived information for future tasks. Useful distinctions include facts or preferences (semantic memory), specific past events (episodic memory), and instructions for how to work (procedural memory). Each serves a different question.' },
+                    { type: 'example', title: 'Classify a delivery conversation', body: '“Use pickup by default” is a preference. “Parcel T2 was collected Tuesday” records an event. “Verify the address before scheduling” is a procedure. The two tracking IDs for the current lookup can stay in thread state.' },
+                    { type: 'reading-link', title: 'LangChain · Short-term memory and types of long-term memory', href: 'https://docs.langchain.com/oss/python/concepts/memory' },
                   ],
                 },
                 {
                   id: 'in-context-vs-external-memory',
-                  title: 'In-context vs external memory',
+                  title: 'Bring back only relevant history',
                   blocks: [
-                    {
-                      type: 'compare',
-                      left: { title: 'In-context (working)', points: ['Always visible — no retrieval step', 'Costs tokens on every request', 'Lost after session ends', 'Bounded by context window'] },
-                      right: { title: 'External (persistent)', points: ['Persists across sessions', 'Only retrieved content costs tokens', 'Retrieval adds ~50ms latency', 'Scales to unlimited history'] },
-                    },
+                    { type: 'text', body: 'Durable storage keeps information between sessions. To influence a model call, relevant records still have to reach that call, perhaps through retrieval or a tool. Scope reads and writes to the authenticated user and workspace.' },
+                    { type: 'example', title: 'Start a fresh thread', body: 'The customer says “Ship this one as usual”. Fetch their saved delivery preference and include it with the request. If no preference is found, ask what “usual” means. Another customer’s matching words are irrelevant to this decision.' },
+                    { type: 'check', prompt: 'A preference still exists in the database. Why might the assistant ask for it again?', answer: 'The read could have used the wrong scope, failed, or omitted the record from the input. Inspect retrieval and the assembled context before changing the model.' },
+                    { type: 'reading-link', title: 'Anthropic · Retrieving context when an agent needs it', href: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents' },
                   ],
                 },
                 {
                   id: 'memory-in-practice',
-                  title: 'Memory in practice',
+                  title: 'Handle corrections and exceptions',
                   blocks: [
-                    { type: 'callout', body: 'Start with in-context memory. Add external memory only when you need persistence across sessions or the context window fills up.' },
-                    { type: 'code', lang: 'python', body: 'def recall(query: str, top_k: int = 3) -> list[str]:\n    q_vec = embed(query)\n    return [r.text for r in memory_db.search(q_vec, top_k)]\n\ndef save_to_memory(text: str):\n    memory_db.insert({"text": text, "embedding": embed(text)})\n\n# Inject relevant past context into the system prompt\npast = recall(user_message)\ncontext = "\\n".join(past)\nsystem = f"Relevant past context:\\n{context}\\n\\nYou are a helpful assistant."' },
+                    { type: 'text', body: 'Decide which facts can be updated, which have an expiry date, and which apply only to one request. A summary can save context space, but compressing away a qualifier can silently change future behavior.' },
+                    { type: 'example', title: 'One delivery or all deliveries?', body: '“Send this parcel to my office today” overrides the saved pickup preference for this order. “From now on, use my office” is a durable change. Store the instruction at the right scope and test a new thread after both statements.' },
+                    { type: 'check', prompt: 'What test would catch a memory leak between customers?', answer: 'Set different preferences for two test accounts. Ask the same ambiguous question in clean sessions and verify the records read and the answers produced for each account.' },
+                    { type: 'reading-link', title: 'LangChain · Scoping and updating memories', href: 'https://docs.langchain.com/oss/python/concepts/memory' },
                   ],
                 },
               ],
@@ -1029,12 +1173,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'agent-fundamentals-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What distinguishes an agent from a single-turn LLM call?', options: ['Agents iterate in a loop, taking actions until a goal is met', 'Agents use a larger model', 'Agents require fine-tuning', 'Agents do not use a system prompt'], answer: 0, explanation: 'An agent runs an observe-think-act loop — it can call tools and re-evaluate until it reaches a final answer. A single LLM call is one turn with no loop.' },
-              { id: 'q2', type: 'tf', prompt: 'An agent loop should run indefinitely until the task is fully complete.', answer: false, explanation: 'Always cap iterations with a max_steps limit. Unbounded loops burn tokens, can get stuck in cycles, and are expensive to debug in production.' },
-              { id: 'q3', type: 'mc', prompt: 'Which memory type persists across separate user sessions?', options: ['External (episodic) memory in a database', 'In-context (working) memory', 'The system prompt', 'Tool call history'], answer: 0, explanation: 'Working memory is lost when the session ends. External memory stored in a vector database persists indefinitely and is retrieved at the start of future sessions.' },
-              { id: 'q4', type: 'tf', prompt: 'The system prompt is a form of agent memory.', answer: true, explanation: 'The system prompt is "procedural memory" — it encodes the agent\'s instructions and tool definitions. It is loaded at startup and shapes every response in the session.' },
-              { id: 'q5', type: 'mc', prompt: 'At what point does the agent loop terminate successfully?', options: ['When the LLM produces a response with no tool calls', 'When all available tools have been called at least once', 'When the context window is full', 'When temperature drops below 0.5'], answer: 0, explanation: 'The loop runs as long as the LLM emits tool calls. When it produces a plain response (no tool call), that is the final answer and the loop exits cleanly.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'Which task feature most directly motivates an agent loop?',
+                options: ['All inputs already determine a single fixed action', 'Every response uses JSON', 'The UI has a chat box', 'The next useful action depends on a new observation'],
+                answer: 3, explanation: 'An agent can choose a follow-up after seeing a result, such as whether an order has one shipment or two.',
+                review: { lessonId: 'agent-loop', screenId: 'chatbot-vs-agent', title: 'Decide who chooses the next step' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'An exhausted call budget should count as successful completion.',
+                answer: false, explanation: 'It is a stopping condition. Record what was verified and what remains unknown.',
+                review: { lessonId: 'agent-loop', screenId: 'controlling-the-loop', title: 'Recognize when to stop' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'A saved preference should inform a new session. Which step makes it available?',
+                options: ['Scope and retrieve it, then include it in context', 'Increase the maximum output length', 'Rename the agent', 'Repeat the last tool schema'],
+                answer: 0, explanation: 'Durable data affects a model turn only when the application makes the relevant record available.',
+                review: { lessonId: 'agent-memory', screenId: 'in-context-vs-external-memory', title: 'Bring back only relevant history' },
+              },
+              {
+                id: 'q4', type: 'tf', prompt: '“Send this parcel to the office today” is evidence of a permanent new default.',
+                answer: false, explanation: 'The instruction applies to one parcel. A durable preference needs a broader instruction.',
+                review: { lessonId: 'agent-memory', screenId: 'memory-in-practice', title: 'Handle corrections and exceptions' },
+              },
+              {
+                id: 'q5', type: 'mc', prompt: 'T1 was delivered. T2 awaits pickup. Which answer follows both observations?',
+                options: ['The whole order arrived', 'Both parcels await pickup', 'One parcel arrived and the other awaits pickup', 'T2 will arrive tomorrow'],
+                answer: 2, explanation: 'The statuses belong to different parcels. The observations contain no delivery estimate for T2.',
+                review: { lessonId: 'agent-loop', screenId: 'observe-think-act', title: 'Follow a parcel investigation' },
+              },
             ],
           },
         },
@@ -1051,33 +1219,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'what-makes-a-good-tool',
-                  title: 'What makes a good tool',
+                  title: 'Design around a user task',
                   blocks: [
-                    { type: 'text', body: 'The LLM selects tools by reading their descriptions. A vague or multi-purpose tool will be misused or ignored. Good tools are atomic, well-scoped, and return structured data the model can reason over.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'One job', body: 'Each tool does one thing. Multi-purpose tools confuse the model about when to use them.' },
-                        { title: 'Clear description', body: 'State what it does, what it returns, and explicitly when NOT to use it.' },
-                        { title: 'Structured returns', body: 'Return JSON or a clear string. Avoid unstructured prose the model must parse.' },
-                        { title: 'Fail safely', body: 'Return structured error messages — the model can read them and retry with corrected arguments.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A useful tool has a purpose a model can distinguish from its neighbors and returns the information needed for the next decision. Start from a representative request and work backward to the smallest meaningful operation.' },
+                    { type: 'example', title: 'Replace a vague lookup', body: 'For “where is my parcel?”, lookup_shipment(order_id) can return each tracking ID, status and observation time. A generic search_everything(query) might return invoices and support notes too. Compare how often the agent selects the right action and how much irrelevant text comes back.' },
+                    { type: 'reading-link', title: 'Anthropic · Choosing and describing tools for agents', href: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
                   ],
                 },
                 {
                   id: 'writing-tool-schemas',
-                  title: 'Writing tool schemas',
+                  title: 'Make input constraints explicit',
                   blocks: [
-                    { type: 'code', lang: 'python', body: 'tools = [{\n    "type": "function",\n    "function": {\n        "name": "search_docs",\n        "description": "Search the internal knowledge base. "\n                       "Use for factual questions only. "\n                       "Do NOT use for maths or code tasks.",\n        "parameters": {\n            "type": "object",\n            "properties": {\n                "query": {\n                    "type": "string",\n                    "description": "Plain-English search query"\n                }\n            },\n            "required": ["query"]\n        }\n    }\n}]' },
+                    { type: 'text', body: 'Describe the argument shape and what each field identifies. Enums can prevent misspelled choices and required fields can catch omissions. Validate again in the handler. Resolve the caller’s identity from the session before fetching any record.' },
+                    { type: 'example', title: 'Inspect the contract', body: 'lookup_shipment expects order_id to identify the shop order, such as A17. A tracking number such as T2 is a different identifier. Describe this distinction and return a useful correction if the caller supplies the wrong kind.' },
+                    { type: 'check', prompt: 'Can a well-formed order ID prove that the caller owns the order?', answer: 'The format check only recognizes the identifier. The service must separately look up the order within the caller’s authorized scope.' },
+                    { type: 'reading-link', title: 'OpenAI · Defining tools and handling their arguments', href: 'https://developers.openai.com/api/docs/guides/function-calling' },
                   ],
                 },
                 {
                   id: 'handling-tool-errors',
-                  title: 'Handling tool errors',
+                  title: 'Make failure actionable',
                   blocks: [
-                    { type: 'callout', body: 'Never let an exception silently kill the agent loop. Return a structured error string — the model can read it, retry, pick a different tool, or tell the user what failed.' },
-                    { type: 'code', lang: 'python', body: 'def execute_tool(tool_call) -> str:\n    try:\n        name = tool_call.function.name\n        args = json.loads(tool_call.function.arguments)\n        if name not in TOOLS:\n            return f"Error: unknown tool \'{name}\'"\n        return TOOLS[name](**args)\n    except TypeError as e:\n        return f"Error: invalid arguments — {e}"\n    except Exception as e:\n        return f"Error: tool failed — {e}"' },
+                    { type: 'text', body: 'Separate permanent input problems from transient service failures. Give the agent enough information to choose between correcting a field, asking the user, retrying within budget or ending with a partial result.' },
+                    { type: 'example', title: 'Compare two errors', body: 'invalid_order_id means the same argument will fail again. carrier_timeout may succeed on a later attempt. A lookup is read-only. If the tool instead creates a shipping label, a lost response could mean creation already succeeded. Reconcile the existing operation before retrying.' },
+                    { type: 'check', prompt: 'A new label request timed out. What should the user hear until you reconcile it?', answer: 'Report that creation is unconfirmed. Check the operation record using its request ID. A timeout alone cannot tell you whether the carrier created a label.' },
+                    { type: 'reading-link', title: 'Anthropic · Writing helpful errors and evaluating tools', href: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
                   ],
                 },
               ],
@@ -1089,44 +1255,31 @@ export const aiEngineering: Subject = {
               screens: [
                 {
                   id: 'why-split-into-agents',
-                  title: 'Why split into agents',
+                  title: 'Find genuinely independent work',
                   blocks: [
-                    { type: 'text', body: 'A single agent with many tools and a long context degrades — the LLM loses track of earlier reasoning and picks tools poorly. Splitting by responsibility gives each agent a focused context and tool set.' },
-                    {
-                      type: 'compare',
-                      left: { title: 'Single agent', points: ['Simple to build', 'One context window', 'All tools in one place', 'Degrades as complexity grows'] },
-                      right: { title: 'Multi-agent', points: ['Parallel work streams', 'Specialised context per agent', 'Easier to test each part', 'More orchestration overhead'] },
-                    },
+                    { type: 'text', body: 'Consider a release review with three inputs: support tickets, performance measurements and user interviews. Separate workers can inspect those sources concurrently if each can make progress independently. If every step needs the previous answer, coordination can add delay instead.' },
+                    { type: 'example', title: 'Draw the dependency first', body: 'A support worker can count checkout complaints while a performance worker checks latency. A recommendation about launch readiness depends on both. Running that recommendation before evidence arrives just creates rework.' },
+                    { type: 'reading-link', title: 'Anthropic · How a multi-agent research system divides work', href: 'https://www.anthropic.com/engineering/multi-agent-research-system' },
                   ],
                 },
                 {
                   id: 'orchestrator-worker-pattern',
-                  title: 'Orchestrator-worker pattern',
+                  title: 'Give each worker an evidence contract',
                   blocks: [
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Orchestrator', body: 'Receives the top-level task, plans sub-tasks, and delegates to specialised worker agents.' },
-                        { title: 'Workers', body: 'Each worker handles one domain (research, coding, database queries) with its own tool set and system prompt.' },
-                        { title: 'Aggregation', body: 'Orchestrator collects worker outputs and synthesises the final answer.' },
-                        { title: 'Validation', body: 'Orchestrator validates worker outputs — workers can hallucinate, and errors propagate up.' },
-                      ],
-                    },
+                    { type: 'text', body: 'A coordinator defines each subtask, collects results and synthesizes an answer. Each assignment should name the question, the input boundaries and the evidence to return. Separate contexts help focus each worker but can hide disagreements.' },
+                    { type: 'example', title: 'Reconcile two reports', body: 'One worker reports 12 complaints among 100 beta users. Another reports 2 among 80 paid users. Adding the numerators and denominators assumes comparable, disjoint groups. Ask for cohort definitions, time ranges and source IDs before combining the counts.' },
+                    { type: 'check', prompt: 'Is agreement between two workers independent confirmation?', answer: 'Only if the underlying evidence supports that interpretation. Two workers quoting the same ticket are two summaries of one observation.' },
+                    { type: 'reading-link', title: 'Anthropic · Orchestrator–worker workflows', href: 'https://www.anthropic.com/engineering/building-effective-agents' },
                   ],
                 },
                 {
                   id: 'single-vs-multi-agent',
-                  title: 'Single vs multi-agent',
+                  title: 'Measure whether coordination pays off',
                   blocks: [
-                    { type: 'callout', body: 'Default to a single agent. Add multi-agent only when a single agent consistently fails due to too many tools, unbounded context, or genuinely parallel sub-tasks.' },
-                    {
-                      type: 'steps',
-                      items: [
-                        { title: 'Stay single when', body: 'The task is linear, context stays short, and 5 or fewer tools are needed.' },
-                        { title: 'Split when', body: 'Sub-tasks are independent (parallelism wins), or context grows without bound.' },
-                        { title: 'Watch for', body: 'Error amplification: a worker mistake reaches the orchestrator and compounds through the pipeline.' },
-                      ],
-                    },
+                    { type: 'text', body: 'Run the same held-out tasks with a single agent and with workers. Track answer quality, evidence coverage, latency, model usage and partial failures. A faster happy path can still lose when one slow worker delays the entire response.' },
+                    { type: 'example', title: 'Handle a missing report', body: 'The ticket and interview workers finish but performance data is unavailable. Preserve their evidence, mark the missing measurements, and qualify the recommendation. Counting the absent result as “no performance issues” would turn a service failure into a false finding.' },
+                    { type: 'check', prompt: 'A single agent already meets the quality and latency targets on one-source lookups. What would justify adding a worker?', answer: 'A measured improvement on a real unmet need, such as independent analysis of an additional source. Worker count itself measures neither quality nor coverage.' },
+                    { type: 'reading-link', title: 'Anthropic · Evaluating multi-agent systems in practice', href: 'https://www.anthropic.com/engineering/multi-agent-research-system' },
                   ],
                 },
               ],
@@ -1134,12 +1287,36 @@ export const aiEngineering: Subject = {
           ],
           quiz: {
             id: 'building-agents-quiz',
+            version: 2,
             questions: [
-              { id: 'q1', type: 'mc', prompt: 'What should a tool description include beyond what the tool does?', options: ['When NOT to use it', 'The model\'s temperature setting', 'The tool\'s token cost', 'The tool\'s source code'], answer: 0, explanation: 'Explicitly stating when NOT to use a tool prevents the model from misapplying it. The model selects tools solely by reading their descriptions — precision here directly affects tool selection quality.' },
-              { id: 'q2', type: 'tf', prompt: 'Tool execution errors should raise Python exceptions to halt the agent loop.', answer: false, explanation: 'Exceptions should be caught and returned as structured error strings. The model can then read the error and decide whether to retry, try a different tool, or report failure.' },
-              { id: 'q3', type: 'mc', prompt: 'What is the main advantage of multi-agent systems over a single agent?', options: ['Sub-tasks can run in parallel with specialised context per agent', 'Lower latency per request', 'No need for a system prompt', 'Better tool selection on simple tasks'], answer: 0, explanation: 'Parallelism and specialisation are the key wins. Independent sub-tasks (e.g., research + code writing simultaneously) justify the orchestration overhead.' },
-              { id: 'q4', type: 'mc', prompt: 'What risk does the orchestrator-worker pattern introduce?', options: ['Error amplification from worker mistakes propagating up', 'Incompatible tool schemas across agents', 'Higher model inference latency', 'Requirement for model fine-tuning'], answer: 0, explanation: 'Worker errors propagate to the orchestrator and can cascade through the pipeline. The orchestrator must validate worker outputs rather than passing them through blindly.' },
-              { id: 'q5', type: 'tf', prompt: 'Adding more tools to a single agent always improves task performance.', answer: false, explanation: 'More tools increase the decision space. Too many tools in one context leads the model to pick poorly or ignore tools entirely. Fewer, well-scoped tools per agent typically performs better.' },
+              {
+                id: 'q1', type: 'mc', prompt: 'Which detail helps distinguish an order lookup from a tracking-number lookup?',
+                options: ['The inference temperature', 'The meaning and format of the required identifier', 'The number of tools in the registry', 'The name of the frontend framework'],
+                answer: 1, explanation: 'A well-described input tells the model whether it needs an order ID such as A17 or a tracking ID such as T2.',
+                review: { lessonId: 'tool-design', screenId: 'writing-tool-schemas', title: 'Make input constraints explicit' },
+              },
+              {
+                id: 'q2', type: 'tf', prompt: 'A timeout during label creation proves the carrier made no label.',
+                answer: false, explanation: 'The server may have completed the write before the response was lost. Reconcile the request before retrying.',
+                review: { lessonId: 'tool-design', screenId: 'handling-tool-errors', title: 'Make failure actionable' },
+              },
+              {
+                id: 'q3', type: 'mc', prompt: 'Which pair of release-review tasks can proceed independently?',
+                options: ['Approve a report and then read it', 'Interpret a result and then collect it', 'Synthesize a missing worker’s conclusion and then gather evidence', 'Inspect support tickets and inspect performance measurements'],
+                answer: 3, explanation: 'Each worker can analyze its own data before the coordinator combines the findings.',
+                review: { lessonId: 'multi-agent', screenId: 'why-split-into-agents', title: 'Find genuinely independent work' },
+              },
+              {
+                id: 'q4', type: 'mc', prompt: 'Two workers report complaints in different cohorts. What must the coordinator check before pooling the counts?',
+                options: ['Cohort overlap, definitions and time ranges', 'Whether both summaries have equal length', 'Whether both workers used one prompt', 'Whether one worker can rewrite both reports'],
+                answer: 0, explanation: 'Different or overlapping populations can make pooled counts misleading. Verify what each count represents.',
+                review: { lessonId: 'multi-agent', screenId: 'orchestrator-worker-pattern', title: 'Give each worker an evidence contract' },
+              },
+              {
+                id: 'q5', type: 'tf', prompt: 'If a performance worker fails, the coordinator can conclude no performance issues were found.',
+                answer: false, explanation: 'A failed lookup supplies no measurements. Report that gap and qualify the recommendation.',
+                review: { lessonId: 'multi-agent', screenId: 'single-vs-multi-agent', title: 'Measure whether coordination pays off' },
+              },
             ],
           },
         },
@@ -3204,6 +3381,8 @@ body { background: var(--color-bg); color: var(--color-text); }` },
 
 
 import { backendEngineering } from './backendEngineering'
+import { systemDesign } from './systemDesign'
+import { criticalThinking } from './criticalThinking'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -3211,6 +3390,8 @@ const subjectsById: Record<string, Subject> = {
   [aiEngineering.id]: aiEngineering,
   [webDevelopment.id]: webDevelopment,
   [backendEngineering.id]: backendEngineering,
+  [systemDesign.id]: systemDesign,
+  [criticalThinking.id]: criticalThinking,
 }
 
 export function getSubject(id: string): Subject | undefined {
