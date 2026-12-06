@@ -10,7 +10,7 @@ import { getPathProgress, getPathStep, isTopicUnlocked, learningPaths, sectionHr
 import type { LearningStep } from '../data/learningFlow'
 
 const accent = aiEngineering.accent
-const pathIcons: Record<string, string> = { 'ai-engineering': '🤖', 'web-dev': '🌐', 'backend-engineering': '🛠️', 'system-design': '🏗️', 'critical-thinking': '🔎' }
+const pathIcons: Record<string, string> = { 'ai-engineering': '🤖', 'web-dev': '🌐', 'backend-engineering': '🛠️', 'system-design': '🏗️', 'critical-thinking': '🔎', 'web-security': '🛡️' }
 type HomePath = Pick<(typeof learningPaths)[number], 'id' | 'title' | 'accent'> & ReturnType<typeof getPathProgress>
 
 function HomeHeading() {

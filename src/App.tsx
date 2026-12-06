@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AppShell } from './layouts/AppShell'
 import { HomePage } from './pages/HomePage'
 import { LessonPage } from './pages/LessonPage'
@@ -12,6 +12,13 @@ import { AccountPage } from './pages/AccountPage'
 const SubjectPage = lazy(() => import('./pages/SubjectPage'))
 
 function App() {
+  const { pathname, search, hash } = useLocation()
+  const oldSecurityTopic = pathname === '/backend-engineering'
+    && new URLSearchParams(search).get('topic') === 'security'
+  if (oldSecurityTopic || pathname.startsWith('/backend-engineering/security/')) {
+    return <Navigate replace to={{ pathname: pathname.replace('/backend-engineering', '/web-security'), search, hash }} />
+  }
+
   return (
     <Routes>
       <Route element={<AppShell />}>

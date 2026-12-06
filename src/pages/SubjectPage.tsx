@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, LockKeyhole, X } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { PathNotes } from '../components/PathNotes'
 import { ProgressRing } from '../components/ProgressRing'
 import { SubjectRoadmap } from '../components/SubjectRoadmap'
 import type { RoadmapTopic } from '../components/SubjectRoadmap'
@@ -55,6 +56,7 @@ function SubjectPath({ subject, compact }: { subject: Subject; compact: boolean 
 
   return (
     <div className="subject-roadmap" style={theme}>
+      <PathNotes subject={subject} />
       <header className="subject-roadmap-header">
         <Link to="/paths" aria-label="Back to paths" className="subject-roadmap-back"><ChevronLeft size={21} aria-hidden="true" /></Link>
         <div className="subject-roadmap-heading">

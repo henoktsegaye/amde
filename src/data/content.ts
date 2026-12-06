@@ -1,3 +1,5 @@
+import { agentSkillSections } from './agentSkills'
+
 // ─── Block types ──────────────────────────────────────────────────────────────
 
 export interface TextBlock { type: 'text'; body: string }
@@ -18,7 +20,7 @@ export type ReadingLinkBlock = { type: 'reading-link'; title: string; href: stri
 export interface TokenBudgetBlock { type: 'token-budget' }
 export type QueueCapacityBlock = { type: 'queue-capacity' }
 export type WalkthroughBlock = { type: 'walkthrough'; label: string; frames: { title: string; body: string }[] }
-export type Block = QueueCapacityBlock | TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | ReadingLinkBlock | TokenBudgetBlock | WalkthroughBlock
+export type Block = { type: 'pocock-simulator' } | QueueCapacityBlock | TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | ReadingLinkBlock | TokenBudgetBlock | WalkthroughBlock
 
 // ─── Content types ────────────────────────────────────────────────────────────
 
@@ -2940,9 +2942,7 @@ git log --oneline --graph` },
       id: 'skills',
       title: 'Skills',
       prereqs: ['agents'],
-      sections: [
-        { id: 'skills-intro', title: 'Skills', lessons: [{ id: 'skills-lesson', title: 'Skills', minutes: 5, screens: [] }], quiz: { id: 'skills-quiz', questions: [] } },
-      ],
+      sections: agentSkillSections,
     },
     {
       id: 'implementing-ai',
@@ -3382,6 +3382,7 @@ body { background: var(--color-bg); color: var(--color-text); }` },
 
 import { backendEngineering } from './backendEngineering'
 import { systemDesign } from './systemDesign'
+import { webSecurity } from './webSecurity'
 import { criticalThinking } from './criticalThinking'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -3391,6 +3392,7 @@ const subjectsById: Record<string, Subject> = {
   [webDevelopment.id]: webDevelopment,
   [backendEngineering.id]: backendEngineering,
   [systemDesign.id]: systemDesign,
+  [webSecurity.id]: webSecurity,
   [criticalThinking.id]: criticalThinking,
 }
 

@@ -1,0 +1,19 @@
+{
+  "pending": {},
+  "grants": {
+    "bash:11bbf009b15a2e70": {
+      "requestId": "f3bb06e6-085c-4507-ae17-8fb155b96517",
+      "expiresAt": 1795861550382
+    }
+  },
+  "denied": {
+    "fp": "bash:4a9a85b9ad38d787",
+    "flag": {
+      "decision": "flag",
+      "category": "deletes",
+      "severity": "medium",
+      "warning": "This recursively deletes files and folders. It can’t be undone."
+    },
+    "at": 1795857863058
+  }
+}

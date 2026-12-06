@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { getSubject } from '../data/content'
 import type { Lesson } from '../data/content'
 import { getPathStep, getSectionStep, isTopicUnlocked, sectionHref } from '../data/learningFlow'
+import { PathNotes } from '../components/PathNotes'
+import { LessonSelection } from '../components/LessonSelection'
 import { BlockRenderer } from '../components/BlockRenderer'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { useProgress } from '../context/ProgressContext'
@@ -55,7 +57,12 @@ export function LessonPage() {
     },
   }
   const key = `${subject.id}/${section.id}/${lesson.id}${search}${hash}`
-  return bp === 'desktop' ? <DesktopLesson key={key} {...props} /> : <MobileLesson key={key} {...props} />
+  const lessonHref = `${sectionHref(subject.id, node.id, section.id)}/${lesson.id}`
+  return <>
+    {bp === 'desktop' ? <DesktopLesson key={key} {...props} /> : <MobileLesson key={key} {...props} />}
+    <PathNotes key={lessonHref} subject={subject} currentLesson={lessonHref} />
+    <LessonSelection key={`selection:${key}`} path={subject.title} topic={node.title} section={section.title} lesson={lesson.title} />
+  </>
 }
 
 type LessonViewProps = {
@@ -121,7 +128,7 @@ function DesktopLesson({ lesson, sectionTitle, subjectTitle, subjectAccent, scre
       </header>
 
       {/* All screens rendered as sections */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
+      <div data-lesson-text style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
         {lesson.screens.map((screen) => (
           <section key={screen.id} data-screen id={screen.id} tabIndex={screen.id ? -1 : undefined}>
             <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 600, color: '#18181B', letterSpacing: '-0.01em' }}>
@@ -192,7 +199,7 @@ function MobileLesson({ lesson, sectionTitle, subjectAccent, screenId, onScreen,
         {sectionTitle} · {lesson.title}
       </div>
 
-      <main ref={scroll} style={{ flex: 1, minHeight: 0, padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
+      <main data-lesson-text ref={scroll} style={{ flex: 1, minHeight: 0, padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
         <h1 id={screen.id} style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.02em' }}>{screen.title}</h1>
         {screen.blocks.map((block, i) => (
           <BlockRenderer key={i} block={block} />

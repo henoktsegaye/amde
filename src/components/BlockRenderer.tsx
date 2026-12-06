@@ -1,4 +1,5 @@
 import type { Block } from '../data/content'
+import { PocockSimulator } from './PocockSimulator'
 import { QueueCapacity } from './QueueCapacity'
 import { TokenBudget } from './TokenBudget'
 import { LessonWalkthrough } from './LessonWalkthrough'
@@ -7,6 +8,9 @@ const accent = '#6A5AE0'
 
 export function BlockRenderer({ block }: { block: Block }) {
   switch (block.type) {
+    case 'pocock-simulator':
+      return <PocockSimulator />
+
     case 'walkthrough':
       return <LessonWalkthrough {...block} />
 
