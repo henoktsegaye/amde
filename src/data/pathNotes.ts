@@ -1,3 +1,4 @@
+import { movedPocockLesson, pocockPath } from './agentSkills'
 import { z } from 'zod'
 
 const noteSchema = z.object({
@@ -23,4 +24,17 @@ export function readPathNotes(prefix: string): PathNote[] {
     notes.push(note)
   }
   return notes.sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export function migratePocockNotes(userId: string) {
+  const previous = pathNotesPrefix(userId, 'web-dev')
+  const current = pathNotesPrefix(userId, pocockPath.id)
+  for (const note of readPathNotes(previous)) {
+    const lessonHref = movedPocockLesson(note.lessonHref)
+    if (!lessonHref) continue
+    if (localStorage.getItem(current + note.id) === null) {
+      localStorage.setItem(current + note.id, JSON.stringify({ ...note, lessonHref }))
+    }
+    localStorage.removeItem(previous + note.id)
+  }
 }

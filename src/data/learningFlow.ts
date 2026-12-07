@@ -2,10 +2,11 @@ import { aiEngineering, webDevelopment } from './content'
 import { backendEngineering } from './backendEngineering'
 import { systemDesign } from './systemDesign'
 import { webSecurity } from './webSecurity'
+import { pocockPath } from './agentSkills'
 import { criticalThinking } from './criticalThinking'
 import type { Node, Section, Subject } from './content'
 
-export const learningPaths = [aiEngineering, webDevelopment, backendEngineering, systemDesign, criticalThinking, webSecurity]
+export const learningPaths = [aiEngineering, webDevelopment, backendEngineering, systemDesign, criticalThinking, webSecurity, pocockPath]
 export const passingScore = 70
 
 type LearningProgress = {

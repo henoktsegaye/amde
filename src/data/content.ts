@@ -1,4 +1,4 @@
-import { agentSkillSections } from './agentSkills'
+import { agentSkillSections, pocockPath } from './agentSkills'
 
 // ─── Block types ──────────────────────────────────────────────────────────────
 
@@ -3392,6 +3392,7 @@ const subjectsById: Record<string, Subject> = {
   [webDevelopment.id]: webDevelopment,
   [backendEngineering.id]: backendEngineering,
   [systemDesign.id]: systemDesign,
+  [pocockPath.id]: pocockPath,
   [webSecurity.id]: webSecurity,
   [criticalThinking.id]: criticalThinking,
 }

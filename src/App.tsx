@@ -9,10 +9,15 @@ import { ProgressPage } from './pages/ProgressPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { AccountPage } from './pages/AccountPage'
 
+import { movedPocockLesson } from './data/agentSkills'
+
 const SubjectPage = lazy(() => import('./pages/SubjectPage'))
 
 function App() {
   const { pathname, search, hash } = useLocation()
+  const moved = movedPocockLesson(pathname)
+  if (moved) return <Navigate replace to={{ pathname: moved, search, hash }} />
+
   const oldSecurityTopic = pathname === '/backend-engineering'
     && new URLSearchParams(search).get('topic') === 'security'
   if (oldSecurityTopic || pathname.startsWith('/backend-engineering/security/')) {

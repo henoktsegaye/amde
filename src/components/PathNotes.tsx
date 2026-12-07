@@ -4,14 +4,16 @@ import { Link } from 'react-router-dom'
 import { useAuthUser } from '../context/AuthContext'
 import type { Subject } from '../data/content'
 import { sectionHref } from '../data/learningFlow'
-import { pathNotesPrefix, readPathNotes, type PathNote } from '../data/pathNotes'
+import { pocockPath } from '../data/agentSkills'
+import { migratePocockNotes, pathNotesPrefix, readPathNotes, type PathNote } from '../data/pathNotes'
 import './StudyTools.css'
 
 type Props = { subject: Subject; currentLesson?: string }
 
 export function PathNotes({ subject, currentLesson }: Props) {
   const user = useAuthUser()
-  const prefix = pathNotesPrefix(user?.id ?? 'guest', subject.id)
+  const userId = user?.id ?? 'guest'
+  const prefix = pathNotesPrefix(userId, subject.id)
   const panelId = useId()
   const editor = useRef<HTMLTextAreaElement>(null)
   const [notes, setNotes] = useState<PathNote[]>([])
@@ -32,12 +34,13 @@ export function PathNotes({ subject, currentLesson }: Props) {
 
   const refresh = useCallback(() => {
     try {
+      if (subject.id === pocockPath.id) migratePocockNotes(userId)
       setNotes(readPathNotes(prefix))
       setError('')
     } catch {
       setError('Could not read the notes saved in this browser.')
     }
-  }, [prefix])
+  }, [prefix, subject.id, userId])
 
   useEffect(() => {
     if (!open) return

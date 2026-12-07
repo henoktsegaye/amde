@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef } from 'react'
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, LockKeyhole, X } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { PathNotes } from '../components/PathNotes'
 import { ProgressRing } from '../components/ProgressRing'
 import { SubjectRoadmap } from '../components/SubjectRoadmap'
@@ -23,11 +23,38 @@ export default function SubjectPage() {
     : <div style={{ padding: 24 }}><h1>Path unavailable</h1><Link to="/paths">View learning paths</Link></div>
 }
 
+function TopicDetails({ compact, onDismiss, children }: {
+  compact: boolean
+  onDismiss: () => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    element.showModal()
+    return () => element.close()
+  }, [compact])
+
+  const props = { id: 'roadmap-topic-details', className: 'subject-roadmap-detail', 'aria-labelledby': 'roadmap-topic-title' }
+  if (!compact) return <aside {...props}>{children}</aside>
+  return <dialog {...props} ref={dialog}
+    onCancel={event => { event.preventDefault(); onDismiss() }}
+    onClick={event => {
+      if (event.target !== event.currentTarget) return
+      const rect = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss()
+    }}>
+    {children}
+  </dialog>
+}
+
 function SubjectPath({ subject, compact }: { subject: Subject; compact: boolean }) {
   const progress = useProgress()
   const [params, setParams] = useSearchParams()
   const topicTrigger = useRef<HTMLButtonElement>(null)
-  const focusCloseButton = useCallback((button: HTMLButtonElement | null) => button?.focus({ preventScroll: true }), [])
+  const location = useLocation()
+  const navigate = useNavigate()
   const summary = getPathProgress(subject, progress)
   const next = getPathStep(subject, progress)
   const selectedId = params.get('topic') ?? (compact ? null : next?.nodeId ?? subject.nodes[0]?.id)
@@ -46,12 +73,21 @@ function SubjectPath({ subject, compact }: { subject: Subject; compact: boolean 
 
   function selectTopic(id: string, trigger?: HTMLButtonElement) {
     if (trigger) topicTrigger.current = trigger
-    setParams({ topic: id }, { replace: true })
+    const openingDialog = compact && !selected
+    const nextParams = new URLSearchParams(params)
+    nextParams.set('topic', id)
+    setParams(nextParams, { replace: !openingDialog, state: openingDialog ? { roadmapDialog: true } : location.state })
   }
 
   function closeDetails() {
-    setParams({}, { replace: true })
-    topicTrigger.current?.focus({ preventScroll: true })
+    if (location.state?.roadmapDialog) {
+      navigate(-1)
+    } else {
+      const nextParams = new URLSearchParams(params)
+      nextParams.delete('topic')
+      setParams(nextParams, { replace: true })
+    }
+    requestAnimationFrame(() => topicTrigger.current?.focus({ preventScroll: true }))
   }
 
   return (
@@ -77,19 +113,14 @@ function SubjectPath({ subject, compact }: { subject: Subject; compact: boolean 
           title={subject.title}
         />
         {selected && (
-          <aside
-            id="roadmap-topic-details"
-            className="subject-roadmap-detail"
-            aria-labelledby="roadmap-topic-title"
-            key={selected.id}
-          >
+          <TopicDetails compact={compact} onDismiss={closeDetails}>
             <div className="subject-roadmap-detail-header">
               <div>
                 <h2 id="roadmap-topic-title">{selected.title}</h2>
                 <p>{selected.doneSections} of {selected.sections.filter(isSectionPublished).length} sections complete</p>
               </div>
               {compact && (
-                <button ref={focusCloseButton} type="button" aria-label="Close topic details" onClick={closeDetails}>
+                <button type="button" aria-label="Close topic details" onClick={closeDetails}>
                   <X size={20} aria-hidden="true" />
                 </button>
               )}
@@ -140,7 +171,7 @@ function SubjectPath({ subject, compact }: { subject: Subject; compact: boolean 
                 )
               })}
             </ul>
-          </aside>
+          </TopicDetails>
         )}
       </div>
     </div>
