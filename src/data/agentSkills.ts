@@ -1,4 +1,6 @@
 import type { Section, Subject } from './content'
+import { pocockRepoLab } from './pocockRepoLab'
+import { pocockFieldGuide } from './pocockFieldGuide'
 
 export const agentSkillSections: Section[] = [
   {
@@ -136,11 +138,13 @@ const workflow: Section = {
 export const pocockPath: Subject = {
   id: 'matt-pocock-skills',
   title: 'Matt Pocock’s Engineering Skills',
-  description: 'Choose a skill for an engineering task, take a feature from idea to implementation, and practice with the workflow simulator.',
+  description: 'Use Matt Pocock’s skills on the Atlas repo. Build a notes filter, look up individual skills, and practice choosing your next step.',
   accent: '#6A5AE0',
   tint: 'rgba(106,90,224,0.12)',
   nodes: [
-    { id: 'workflow', title: 'Engineering workflow', prereqs: [], sections: [workflow] },
+    pocockRepoLab,
+    { id: 'workflow', title: 'Engineering workflow', prereqs: ['repo-lab'], sections: [workflow] },
+    ...pocockFieldGuide,
     {
       id: 'practice', title: 'Workflow simulator', prereqs: ['workflow'],
       sections: [{
