@@ -7,6 +7,7 @@ import { QuizPage } from './pages/QuizPage'
 import { PathsPage } from './pages/PathsPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ReviewPage } from './pages/ReviewPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { AccountPage } from './pages/AccountPage'
 
 import { movedPocockLesson } from './data/agentSkills'
@@ -37,6 +38,7 @@ function App() {
         <Route path="/:subjectId/:nodeId/:sectionId/quiz" element={<QuizPage />} />
         <Route path="/paths" element={<PathsPage />} />
         <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/auth/callback" element={<AccountPage callback />} />
         <Route path="/review" element={<ReviewPage />} />

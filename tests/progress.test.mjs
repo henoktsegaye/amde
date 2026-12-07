@@ -3,7 +3,7 @@ import { after, beforeEach, test } from 'node:test'
 import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null } })
-const { Progress, syncInterval } = await vite.ssrLoadModule('/src/lib/Progress.ts')
+const { Progress, syncInterval, uploadDelay } = await vite.ssrLoadModule('/src/lib/Progress.ts')
 after(() => vite.close())
 
 beforeEach(() => {
@@ -18,7 +18,7 @@ beforeEach(() => {
 
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
-test('updates locally, batches at two hours, and pulls again when there are no writes', async t => {
+test('uploads a burst of edits promptly and refreshes an idle foreground device', async t => {
   const calls = []
   const remote = { eventId: 'remote', lessonId: 'remote', minutes: 1, at: new Date().toISOString() }
   const progress = new Progress('one', async (_, events) => { calls.push(events); return [remote] })
@@ -32,8 +32,7 @@ test('updates locally, batches at two hours, and pulls again when there are no w
   progress.recordAttempt('section', 100, 1, 1, { quizId: 'quiz', version: 1, answers: [] })
   assert.equal(progress.store.getState().events.length, 4)
   assert.equal(progress.store.getState().status, 'queued')
-  document.dispatchEvent(new Event('visibilitychange'))
-  t.mock.timers.tick(syncInterval - 1)
+  t.mock.timers.tick(uploadDelay - 1)
   assert.equal(calls.length, 1)
   t.mock.timers.tick(1)
   await settle()
@@ -56,7 +55,7 @@ test('preserves an edit made during upload and recovers it after reopening the a
   stop()
   const retry = new Progress('one', async (_, events) => events)
   t.after(retry.start())
-  assert.equal(retry.store.getState().status, 'queued')
+  assert.equal(retry.store.getState().pendingCount, 1)
   assert.equal(retry.store.getState().events[0].screenId, 'second')
   await retry.sync()
   assert.equal(retry.store.getState().status, 'synced')
@@ -81,4 +80,125 @@ test('retains imported guest progress across a failed sync, then retries idempot
   await settle()
   assert.equal(progress.store.getState().status, 'synced')
   assert.deepEqual(calls[0], calls[1])
+})
+
+test('two devices converge after focus, an offline restart and concurrent checkpoint writes', async () => {
+  const { mergeProgress } = await vite.ssrLoadModule('/src/data/progressStorage.ts')
+  let remote = []
+  const exchange = async (id, events) => {
+    assert.equal(id, 'shared-account')
+    remote = mergeProgress(remote, events)
+    return remote
+  }
+  const phoneStorage = localStorage
+  const laptopStorage = Object.create(Object.getPrototypeOf(phoneStorage))
+  const phone = new Progress('shared-account', exchange)
+  const stopPhone = phone.start()
+  await phone.sync()
+  phone.markLessonRead('repo-lab', 5)
+  phone.saveCheckpoint('feature', 'idea')
+  await phone.sync()
+  stopPhone()
+
+  globalThis.localStorage = laptopStorage
+  const laptop = new Progress('shared-account', exchange)
+  const stopLaptop = laptop.start()
+  await laptop.sync()
+  assert(laptop.store.getState().events.some(e => e.lessonId === 'repo-lab'))
+  laptop.addProgress({ eventId: 'checkpoint:feature', checkpointLessonId: 'feature',
+    screenId: 'production', at: new Date(Date.now() + 1000).toISOString() })
+  laptop.recordAttempt('design', 100, 1, 1, { quizId: 'quiz', version: 1, answers: [] })
+  await laptop.sync()
+  stopLaptop()
+
+  globalThis.localStorage = phoneStorage
+  const offline = new Progress('shared-account', async () => { throw new Error('Offline') })
+  offline.saveCheckpoint('feature', 'spec')
+  await offline.sync()
+  assert.equal(offline.store.getState().pendingCount, 1)
+  const returning = new Progress('shared-account', exchange)
+  const stopReturning = returning.start()
+  await returning.sync()
+  assert.equal(returning.store.getState().events.find(e => e.checkpointLessonId)?.screenId, 'production')
+  assert.equal(returning.store.getState().events.filter(e => e.sectionId === 'design').length, 1)
+  assert.equal(returning.store.getState().pendingCount, 0)
+  remote.push({ eventId: 'another', lessonId: 'second-device-lesson', minutes: 3, at: new Date().toISOString() })
+  window.dispatchEvent(new Event('focus'))
+  await settle()
+  assert(returning.store.getState().events.some(e => e.eventId === 'another'))
+  stopReturning()
+  assert.deepEqual(new Progress('other-account').store.getState().events, [])
+})
+
+test('signing out during a request discards its late result', async () => {
+  const exchange = Promise.withResolvers()
+  const first = new Progress('one', () => exchange.promise)
+  const stop = first.start()
+  const pending = first.sync()
+  stop()
+  exchange.resolve([{ eventId: 'private', lessonId: 'account-one', at: new Date().toISOString(), minutes: 1 }])
+  await pending
+  assert.deepEqual(first.store.getState().events, [])
+  assert.deepEqual(new Progress('two').store.getState().events, [])
+})
+
+test('repairs account history that is present only in an older device cache', async () => {
+  const read = { eventId: 'previous', lessonId: 'older-lesson', minutes: 2, at: new Date().toISOString() }
+  localStorage.setItem('amde_progress:one', JSON.stringify([read]))
+  const uploads = []
+  const progress = new Progress('one', async (_, pending) => { uploads.push(pending); return pending })
+  await progress.sync()
+  assert.equal(progress.store.getState().pendingCount, 1)
+  await progress.sync()
+  assert.deepEqual(uploads, [[], [read]])
+  assert.equal(progress.store.getState().status, 'synced')
+})
+
+test('the Data API transport scopes reads and writes and preserves DTOs across a retry', async t => {
+  const { createClient } = await import('@supabase/supabase-js')
+  const { readDataApi, writeDataApi } = await vite.ssrLoadModule('/server/supabaseProgress.ts')
+  const { pageDto } = await vite.ssrLoadModule('/src/data/progressDto.ts')
+  const tables = { learning_progress: new Map(), lesson_checkpoints: new Map() }
+  const userId = 'user-one'
+  const token = 'test-session'
+  const client = createClient('http://localhost:55009', 'test-public', {
+    global: { headers: { Authorization: 'Bearer ' + token }, fetch: async (input, request) => {
+      const url = new URL(input)
+      const headers = new Headers(request.headers)
+      assert.equal(headers.get('Authorization'), 'Bearer ' + token)
+      const table = url.pathname.split('/').at(-1)
+      const records = tables[table]
+      if (request.method === 'POST') {
+        for (const row of JSON.parse(request.body)) {
+          assert.equal(row.user_id, userId)
+          const key = row.event_id ?? row.lesson_id
+          if (row.event_id && records.has(key)) continue
+          if (row.updated_at && records.get(key)?.updated_at > row.updated_at) continue
+          records.set(key, { lesson_id: null, ...row })
+        }
+        return new Response(null, { status: 201 })
+      }
+      assert.equal(url.searchParams.get('user_id'), 'eq.' + userId)
+      assert.equal(url.searchParams.get('limit'), '100')
+      return Response.json([...records.values()])
+    } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  t.after(() => client.auth.stopAutoRefresh())
+  const at = '2026-11-28T12:00:00.000Z'
+  const batch = [
+    { eventId: 'read:l', lessonId: 'l', minutes: 4, at },
+    { eventId: 'quiz:q', sectionId: 's', score: 0, correct: 0, total: 1, at,
+      details: { quizId: 'q', version: 1, answers: [{ questionId: 'first', selected: 0, correct: false }] } },
+    { eventId: 'checkpoint:l', checkpointLessonId: 'l', screenId: 'two', at },
+  ]
+  await writeDataApi(client, userId, batch)
+  await writeDataApi(client, userId, batch)
+  const results = []
+  for (const kind of ['events', 'checkpoints']) {
+    const page = pageDto.parse(await readDataApi(client, userId, kind, null))
+    assert.equal(page.next, null)
+    results.push(...page.events)
+  }
+  assert.deepEqual(results, batch)
 })

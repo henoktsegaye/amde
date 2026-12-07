@@ -1,0 +1,27 @@
+.pocock-play {
+  color: #272530; margin-inline: auto; padding: clamp(18px, 4vw, 44px);
+  width: min(100%, 780px); box-sizing: border-box; min-height: 0;
+  line-height: 1.55; overflow-y: auto; overflow-wrap: anywhere;
+}
+.pocock-play > * + *, .pocock-play details > * + * { margin-top: 1rem; }
+.pocock-play header p { color: #615a78; font-size: .9rem; }
+.pocock-play h1 { font-size: clamp(1.65rem, 4vw, 2.25rem); font-weight: 650; line-height: 1.2; }
+.pocock-play h2, .pocock-play h3, .pocock-play legend { font-weight: 650; }
+.pocock-play a { color: #5545a6; text-decoration: underline; text-underline-offset: 3px; }
+.pocock-play nav { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pocock-play nav a { display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; border-radius: .6rem; text-decoration: none; background: #f4f3f9; }
+.pocock-play nav a[aria-current] { background: #5443a3; color: white; }
+.pocock-play fieldset, .pocock-play details, .play-artifact { min-width: 0; border: 1px solid #dedbe7; border-radius: .9rem; padding: 1rem; }
+.pocock-play legend { padding: 0 .3rem; }
+.pocock-play pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .88rem/1.6 ui-monospace, monospace; padding: .85rem; border-radius: .6rem; background: #f3f2f7; }
+.pocock-play summary { cursor: pointer; font-weight: 600; }
+.pocock-play label { display: grid; gap: .35rem; }
+.pocock-play textarea, .pocock-play select, .pocock-play input { width: 100%; border: 1px solid #aaa4b8; padding: .6rem; border-radius: .5rem; background: white; font: inherit; }
+.pocock-play button { cursor: pointer; padding: .65rem .9rem; min-height: 44px; border: 1px solid #d9d6e2; border-radius: .65rem; background: white; text-align: start; }
+.pocock-play fieldset button { display: block; margin: .5rem 0; width: 100%; }
+.pocock-play button[aria-pressed=true], .pocock-play .play-primary { background: #51439b; color: white; }
+.pocock-play button:disabled { opacity: .55; cursor: default; }
+.pocock-play :focus-visible { outline: 3px solid #6956ce; outline-offset: 2px; }
+.pocock-play .play-artifact { background: #f4f2fb; }
+.pocock-play .play-artifact a { display: inline-block; margin-top: .6rem; }
+.pocock-play h3 { margin-top: .8rem; }

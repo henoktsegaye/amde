@@ -1,6 +1,13 @@
 import { pageDto, pageSize, type ProgressEvent } from '../data/progressDto'
 import { supabase } from './supabase'
 
+function checkResponse(response: Response) {
+  if (response.ok) return
+  if (response.status === 401) throw new Error('Your sign-in expired. Sign in again with the same account to sync.')
+  if (response.status === 400) throw new Error('The server could not accept this progress batch. Your changes are still queued.')
+  throw new Error('The progress service is unavailable. Atlas will retry automatically.')
+}
+
 export async function syncProgress(userId: string, pending: ProgressEvent[], signal: AbortSignal) {
   if (!supabase) throw new Error('Sign-in is unavailable')
   const { data, error } = await supabase.auth.getSession()
@@ -10,7 +17,7 @@ export async function syncProgress(userId: string, pending: ProgressEvent[], sig
     const response = await fetch('/api/progress', { method: 'POST', signal, headers,
       body: JSON.stringify({ events: pending.slice(i, i + pageSize) }),
     })
-    if (!response.ok) throw new Error('Could not upload progress')
+    checkResponse(response)
   }
   const events: ProgressEvent[] = []
   for (const kind of ['events', 'checkpoints']) {
@@ -19,7 +26,7 @@ export async function syncProgress(userId: string, pending: ProgressEvent[], sig
       const query = new URLSearchParams({ kind })
       if (cursor !== null) query.set('after', cursor)
       const response = await fetch(`/api/progress?${query}`, { headers, signal, cache: 'no-store' })
-      if (!response.ok) throw new Error('Could not download progress')
+      checkResponse(response)
       const page = pageDto.parse(await response.json())
       events.push(...page.events)
       cursor = page.next

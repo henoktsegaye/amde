@@ -57,11 +57,11 @@ export function mergeProgress(...logs: ProgressEvent[][]) {
   for (const log of logs) {
     for (const event of log) {
       const previous = events.get(event.eventId)
-      if (previous && 'checkpointLessonId' in event && previous.at > event.at) continue
+      if (previous && 'checkpointLessonId' in event && Date.parse(previous.at) > Date.parse(event.at)) continue
       events.set(event.eventId, event)
     }
   }
-  return [...events.values()].sort((left, right) => left.at.localeCompare(right.at))
+  return [...events.values()].sort((left, right) => Date.parse(left.at) - Date.parse(right.at) || left.eventId.localeCompare(right.eventId))
 }
 
 export function accountProgressKey(userId: string) { return `amde_progress:${userId}` }
@@ -92,7 +92,7 @@ export function savePendingProgress(userId: string, event: ProgressEvent) {
   const key = pendingPrefix(userId) + event.eventId
   if ('checkpointLessonId' in event) {
     const pending = localStorage.getItem(key)
-    if (pending && JSON.parse(pending).at > event.at) return
+    if (pending && Date.parse(JSON.parse(pending).at) > Date.parse(event.at)) return
   }
   localStorage.setItem(key, JSON.stringify(event))
 }

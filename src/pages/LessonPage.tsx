@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useEffectEvent, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getSubject } from '../data/content'
 import type { Lesson } from '../data/content'
@@ -8,6 +8,8 @@ import { LessonSelection } from '../components/LessonSelection'
 import { BlockRenderer } from '../components/BlockRenderer'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { useProgress } from '../context/ProgressContext'
+
+const PocockPlayground = lazy(() => import('../components/PocockPlayground'))
 
 const accent = '#6A5AE0'
 
@@ -32,6 +34,12 @@ export function LessonPage() {
         <Link to={roadmap} style={{ color: accent }}>← Back to roadmap</Link>
       </div>
     )
+  }
+
+  if (subject.id === 'matt-pocock-skills' && node.id === 'playground') {
+    return <Suspense fallback={<p role="status">Opening the playground…</p>}>
+      <PocockPlayground key={lesson.id} id={lesson.id} />
+    </Suspense>
   }
 
   const reviewing = new URLSearchParams(search).has('review') && section.quiz.questions.length > 0

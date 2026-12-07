@@ -5,7 +5,7 @@ import { useBreakpoint } from '../hooks/useBreakpoint'
 import { aiEngineering } from '../data/content'
 import { useProgress } from '../context/ProgressContext'
 import { useAuthUser } from '../context/AuthContext'
-import { supabase } from '../lib/supabase'
+import { learnerSettings } from '../data/learnerSettings'
 import { getPathProgress, getPathStep, isTopicUnlocked, learningPaths, sectionHref } from '../data/learningFlow'
 import type { LearningStep } from '../data/learningFlow'
 
@@ -15,16 +15,14 @@ type HomePath = Pick<(typeof learningPaths)[number], 'id' | 'title' | 'accent'> 
 
 function HomeHeading() {
   const user = useAuthUser()
-  const givenName = user?.user_metadata.given_name
-  const fullName = user?.user_metadata.full_name
-  const name = typeof givenName === 'string' ? givenName.trim() : typeof fullName === 'string' ? fullName.trim().split(/\s+/)[0] : ''
+  const { name } = learnerSettings(user)
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 16px' }}>
       <h1 style={{ margin: 0, fontSize: 32, fontWeight: 500, letterSpacing: '-0.02em', color: '#18181B' }}>
         {name ? `Hello, ${name}` : 'Learn'}
       </h1>
-      {supabase && <Link className="account-secondary" to="/account">{user ? 'Account' : 'Sign in'}</Link>}
+      <Link className="account-secondary" to="/settings">Settings</Link>
     </div>
   )
 }

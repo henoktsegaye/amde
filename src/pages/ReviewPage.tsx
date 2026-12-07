@@ -1,54 +1,59 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuthUser } from '../context/AuthContext'
 import { useProgress } from '../context/ProgressContext'
+import { learnerSettings } from '../data/learnerSettings'
 import { learningPaths, sectionHref } from '../data/learningFlow'
 
-const sectionsByQuiz = new Map(learningPaths.flatMap((subject) => subject.nodes.flatMap((node) =>
-  node.sections.map((section) => [
+const sectionsByQuiz = new Map(learningPaths.flatMap(subject => subject.nodes.flatMap(node =>
+  node.sections.map(section => [
     JSON.stringify([section.id, section.quiz.id]),
-    { section, base: sectionHref(subject.id, node.id, section.id) },
+    { subject, section, base: sectionHref(subject.id, node.id, section.id) },
   ] as const),
 )))
 
 export function ReviewPage() {
   const { quizAttempts, historyReady } = useProgress()
-  const missed = new Map<string, { prompt: string; answer: string; explanation: string; href: string; label: string }>()
-
+  const { revealAnswers } = learnerSettings(useAuthUser())
+  const [path, setPath] = useState('')
+  const missed = new Map<string, { path: string; section: string; prompt: string; selected: string; correct: string; explanation: string; lesson?: string; quiz: string }>()
   for (const attempt of quizAttempts) {
     const details = attempt.details
     if (!details || !Array.isArray(details.answers)) continue
     const entry = sectionsByQuiz.get(JSON.stringify([attempt.sectionId, details.quizId]))
     if (!entry || (entry.section.quiz.version ?? 1) !== details.version) continue
-    const { base, section } = entry
+    const { base, section, subject } = entry
     for (const saved of details.answers) {
-      const question = section.quiz.questions.find((item) => item.id === saved.questionId)
-      if (!question) continue
-      const key = `${base}/${question.id}`
-      if (saved.correct) {
-        missed.delete(key)
-        continue
-      }
-      const options = question.type === 'mc' ? question.options : ['True', 'False']
-      const review = question.review
-      missed.set(key, {
-        prompt: question.prompt, answer: options[saved.selected], explanation: question.explanation,
-        href: review ? `${base}/${review.lessonId}?review=1#${review.screenId}` : `${base}/quiz`,
-        label: review ? `Review ${review.title}` : `Retry ${section.title}`,
-      })
+      const q = section.quiz.questions.find(item => item.id === saved.questionId)
+      if (!q) continue
+      const key = base + '/' + q.id
+      if (saved.correct) { missed.delete(key); continue }
+      const options = q.type === 'mc' ? q.options : ['True', 'False']
+      const correctIndex = q.type === 'mc' ? q.answer : q.answer ? 0 : 1
+      missed.set(key, { path: subject.id, section: section.title, prompt: q.prompt,
+        selected: options[saved.selected], correct: options[correctIndex], explanation: q.explanation,
+        lesson: q.review && base + '/' + q.review.lessonId + '?review=1#' + q.review.screenId,
+        quiz: base + '/quiz' })
     }
   }
-
-  return (
-    <main style={{ width: '100%', maxWidth: 760, marginInline: 'auto', padding: '32px 20px', overflowY: 'auto', minHeight: 0 }}>
-      <h1 style={{ fontSize: 28, fontWeight: 600 }}>Review</h1>
-      {!historyReady ? <p role="status">Loading quiz history…</p> : missed.size === 0 ? (
-        <p>Questions you miss on new quiz attempts will appear here.</p>
-      ) : [...missed.entries()].map(([key, item]) => (
-        <section key={key} style={{ marginTop: 20, padding: 20, borderRadius: 16, background: '#F5F5F7' }}>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>{item.prompt}</h2>
-          <p style={{ marginTop: 8 }}>You chose “{item.answer}”. {item.explanation}</p>
-          <Link style={{ display: 'inline-block', marginTop: 12, textDecoration: 'underline' }} to={item.href}>{item.label}</Link>
-        </section>
-      ))}
-    </main>
-  )
+  const list = [...missed].filter(([, item]) => !path || path === item.path)
+  return <main className="account-page"><div className="account-content">
+    <h1 style={{ fontSize: 28, fontWeight: 600 }}>Review</h1>
+    {!historyReady ? <p role="status">Loading quiz history…</p> : <>
+      <p>{missed.size ? 'Revisit missed questions. A correct answer on a later quiz clears that question.' : 'Your review queue is clear. Missed questions from new quizzes appear here.'}</p>
+      {missed.size > 0 && <label className="account-form">Learning path<select value={path} onChange={e => setPath(e.target.value)}>
+        <option value="">All paths</option>{learningPaths.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+      </select></label>}
+      {path && !list.length && <p>No missed questions in this path.</p>}
+      {list.map(([key, item]) => <section key={key} className="account-card">
+        <p>{item.section}</p><h2>{item.prompt}</h2>
+        <details key={String(revealAnswers)} open={revealAnswers || undefined}><summary>Answer and explanation</summary>
+          <p>You chose “{item.selected}”.</p><p><strong>Correct answer</strong> · {item.correct}</p><p>{item.explanation}</p>
+        </details>
+        {item.lesson && <Link className="account-secondary" to={item.lesson}>Revisit lesson</Link>}
+        <Link className="account-primary" to={item.quiz}>Retry quiz</Link>
+      </section>)}
+      {!missed.size && <Link className="account-secondary" to="/paths">Explore learning paths</Link>}
+    </>}
+  </div></main>
 }

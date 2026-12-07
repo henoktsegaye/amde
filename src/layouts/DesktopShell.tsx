@@ -1,3 +1,4 @@
+import { Settings } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AmdeLogoIcon } from '../components/AmdeLogo'
 import { SubjectTree } from '../components/SubjectTree'
@@ -8,6 +9,7 @@ const navItems = [
   { label: 'Paths', to: '/paths', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" /></svg> },
   { label: 'Review', to: '/review', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" /></svg> },
   { label: 'Progress', to: '/progress', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20" /></svg> },
+  { label: 'Settings', to: '/settings', icon: <Settings size={22} aria-hidden="true" /> },
 ]
 
 export function DesktopShell() {

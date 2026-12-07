@@ -8,7 +8,7 @@ import './AccountPage.css'
 
 export function AccountPage({ callback = false }: { callback?: boolean }) {
   const user = useAuthUser()
-  const { hasGuestProgress, importGuestProgress, retrySync, storageUnavailable, syncStatus } = useProgress()
+  const { hasGuestProgress, importGuestProgress, retrySync, storageUnavailable, syncStatus, pendingCount, lastSyncedAt, syncIssue } = useProgress()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [callbackError] = useState(() => {
@@ -23,6 +23,7 @@ export function AccountPage({ callback = false }: { callback?: boolean }) {
     setBusy(true)
     setError(null)
     try {
+      if (user && pendingCount && navigator.onLine) await retrySync()
       const result = user
         ? await supabase.auth.signOut({ scope: 'local' })
         : await supabase.auth.signInWithOAuth({
@@ -47,9 +48,11 @@ export function AccountPage({ callback = false }: { callback?: boolean }) {
           {user ? (
             <>
               <p className="account-email">{user.email}</p>
+              <Link className="account-secondary" to="/settings">Learning settings</Link>
               <p className="account-sync" role="status">
-                {syncStatus === 'syncing' ? 'Syncing progress…' : syncStatus === 'queued' ? 'Progress queued for the next two-hour sync.' : syncStatus === 'pending' ? 'Progress sync is pending.' : 'Progress is synced to your account.'}
+                {syncStatus === 'syncing' ? 'Syncing progress…' : syncStatus === 'queued' ? 'Saving your latest progress…' : syncStatus === 'pending' ? syncIssue : 'Progress is synced to your account.'}
               </p>
+              <p>{pendingCount > 0 ? `${pendingCount} pending ${pendingCount === 1 ? 'change' : 'changes'} on this device. ` : ''}{lastSyncedAt ? 'Last successful sync: ' + new Date(lastSyncedAt).toLocaleString() : 'Waiting for the first successful sync.'}</p>
               {syncStatus !== 'syncing' && <button className="account-secondary" type="button" onClick={retrySync}>{syncStatus === 'pending' ? 'Retry sync' : 'Sync now'}</button>}
               {hasGuestProgress && (
                 <section className="account-import">

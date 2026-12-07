@@ -4,6 +4,7 @@ import { aiEngineering } from '../data/content'
 import { useProgress } from '../context/ProgressContext'
 import { useAuthUser } from '../context/AuthContext'
 import { getPathProgress, isSectionComplete, isSectionPublished, learningPaths } from '../data/learningFlow'
+import { learnerSettings } from '../data/learnerSettings'
 import { supabase } from '../lib/supabase'
 
 const accent = aiEngineering.accent
@@ -13,6 +14,7 @@ export function ProgressPage() {
   const user = useAuthUser()
   const progress = useProgress()
   const { bestScores, streak, xp, weeklyMins: days, storageUnavailable, syncStatus } = progress
+  const { weeklyGoal } = learnerSettings(user)
   const max = Math.max(...days.map((d) => d.mins), 1)
   const weekTotal = days.reduce((total, day) => total + day.mins, 0)
 
@@ -44,6 +46,7 @@ export function ProgressPage() {
         {/* Study time chart */}
         <section style={{ background: '#F5F5F7', borderRadius: 20, padding: 16 }}>
           <h2 style={{ margin: '0 0 14px', fontSize: 14, fontWeight: 600, color: '#18181B' }}>Study time this week</h2>
+          <p>{weekTotal} of {weeklyGoal} minutes · <Link to="/settings" style={{ textDecoration: 'underline' }}>Edit weekly goal</Link></p>
           <div role="img" aria-label="Minutes studied this week" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, alignItems: 'end', height: 100 }}>
             {days.map((d, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>

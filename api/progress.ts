@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import { uploadDto } from '../src/data/progressDto.js'
 import { asProgressUser, readPage, writeBatch } from '../server/progressRepository.js'
 
+import { readDataApi, writeDataApi } from '../server/supabaseProgress.js'
+
 type Request = IncomingMessage & { body?: unknown }
 
 async function readBody(request: Request) {
@@ -30,6 +32,7 @@ export default async function progress(request: Request, response: ServerRespons
   if (!token) return send(401, { error: 'Sign in to sync progress' })
   try {
     const auth = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_PUBLISHABLE_KEY!, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
     const { data, error } = await auth.auth.getUser(token)
@@ -38,13 +41,17 @@ export default async function progress(request: Request, response: ServerRespons
     if (request.method === 'POST') {
       const batch = uploadDto.safeParse(await readBody(request).catch(() => undefined))
       if (!batch.success) return send(400, { error: 'Invalid progress batch' })
-      await asProgressUser(userId, tx => writeBatch(tx, userId, batch.data.events))
+      if (process.env.DATABASE_URL) await asProgressUser(userId, tx => writeBatch(tx, userId, batch.data.events))
+      else await writeDataApi(auth, userId, batch.data.events)
       return send(204)
     }
     const query = new URL(request.url ?? '/', 'http://localhost').searchParams
     const kind = query.get('kind')
     if (kind !== 'events' && kind !== 'checkpoints') return send(400, { error: 'Invalid progress collection' })
-    return send(200, await asProgressUser(userId, tx => readPage(tx, userId, kind, query.get('after'))))
+    const after = query.get('after')
+    const page = process.env.DATABASE_URL ? await asProgressUser(userId, tx => readPage(tx, userId, kind, after))
+      : await readDataApi(auth, userId, kind, after)
+    return send(200, page)
   } catch (error) {
     console.error('Progress sync failed', error instanceof Error ? error.name : 'Unknown error')
     return send(503, { error: 'Progress sync unavailable' })

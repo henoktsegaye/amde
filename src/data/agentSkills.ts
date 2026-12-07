@@ -1,4 +1,5 @@
 import type { Section, Subject } from './content'
+import { playgroundTopic } from './pocockPlayground'
 import { pocockRepoLab } from './pocockRepoLab'
 import { pocockFieldGuide } from './pocockFieldGuide'
 
@@ -144,6 +145,7 @@ export const pocockPath: Subject = {
   nodes: [
     pocockRepoLab,
     { id: 'workflow', title: 'Engineering workflow', prereqs: ['repo-lab'], sections: [workflow] },
+    playgroundTopic,
     ...pocockFieldGuide,
     {
       id: 'practice', title: 'Workflow simulator', prereqs: ['workflow'],

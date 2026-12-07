@@ -86,9 +86,12 @@ export interface ProgressValue {
   quizAttempts: QuizAttempt[]
   historyReady: boolean
   saveCheckpoint: (lessonId: string, screenId: string) => void
+  pendingCount: number
+  lastSyncedAt: number
+  syncIssue: string | null
   syncStatus: SyncStatus
   storageUnavailable: boolean
-  retrySync: () => void
+  retrySync: () => Promise<void>
   hasGuestProgress: boolean
   importGuestProgress: () => void
 }
@@ -104,7 +107,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 function ProgressSession({ children, userId }: { children: ReactNode; userId?: string }) {
   const [progress] = useState(() => new Progress(userId))
   useEffect(() => progress.start(), [progress])
-  const { events, status, historyReady, storageUnavailable, hasGuestProgress } = useStore(progress.store)
+  const { events, status, historyReady, storageUnavailable, hasGuestProgress, pendingCount, lastSyncedAt, syncIssue } = useStore(progress.store)
 
   const stats = useMemo(() => {
     const reads = events.filter((event) => 'lessonId' in event)
@@ -131,7 +134,7 @@ function ProgressSession({ children, userId }: { children: ReactNode; userId?: s
     recordAttempt: progress.recordAttempt,
     saveCheckpoint: progress.saveCheckpoint,
     historyReady,
-    syncStatus: status,
+    syncStatus: status, pendingCount, lastSyncedAt, syncIssue,
     storageUnavailable,
     retrySync: progress.sync,
     hasGuestProgress,
