@@ -1,7 +1,15 @@
 import { useState } from 'react'
+import { NotesWorkflow } from './NotesWorkflow'
 import { pocockScenarios } from '../data/pocockScenarios'
 
 export function PocockSimulator() {
+  return <div className="grid gap-4">
+    <NotesWorkflow />
+    <details><summary className="cursor-pointer font-semibold">Practice individual skill choices</summary><GuidedScenarios /></details>
+  </div>
+}
+
+function GuidedScenarios() {
   const [scenarioIndex, setScenarioIndex] = useState<number | null>(null)
   const [step, setStep] = useState(0)
   const [choice, setChoice] = useState('')

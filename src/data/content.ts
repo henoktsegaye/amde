@@ -20,7 +20,7 @@ export type ReadingLinkBlock = { type: 'reading-link'; title: string; href: stri
 export interface TokenBudgetBlock { type: 'token-budget' }
 export type QueueCapacityBlock = { type: 'queue-capacity' }
 export type WalkthroughBlock = { type: 'walkthrough'; label: string; frames: { title: string; body: string }[] }
-export type Block = { type: 'pocock-simulator' } | QueueCapacityBlock | TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | ReadingLinkBlock | TokenBudgetBlock | WalkthroughBlock
+export type Block = { type: 'code-exercise'; id: import('./codeExercises').ExerciseId } | { type: 'pocock-simulator' } | QueueCapacityBlock | TextBlock | CalloutBlock | CodeBlock | StepsBlock | CompareBlock | ExampleBlock | CheckBlock | ReadingLinkBlock | TokenBudgetBlock | WalkthroughBlock
 
 // ─── Content types ────────────────────────────────────────────────────────────
 

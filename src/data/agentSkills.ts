@@ -1,4 +1,5 @@
 import type { Section, Subject } from './content'
+import { pocockCapstone } from './pocockCapstone'
 import { playgroundTopic } from './pocockPlayground'
 import { pocockRepoLab } from './pocockRepoLab'
 import { pocockFieldGuide } from './pocockFieldGuide'
@@ -77,7 +78,7 @@ Return one row per question with its ID, supporting passage, and verdict.` },
 ]
 
 const workflow: Section = {
-  id: 'matt-pocock-skills', title: 'Matt Pocock’s engineering skills',
+  id: 'matt-pocock-skills', title: 'From an idea to a testable feature',
   lessons: [
     {
       id: 'pocock-idea-to-feature', title: 'Choose a skill for the question you have', minutes: 6,
@@ -85,8 +86,10 @@ const workflow: Section = {
         {
           id: 'idea-or-feature', title: 'An idea and a feature start in different places',
           blocks: [
+            { type: 'text', body: 'Your first job is to decide what is still unknown. Work through one example here, trace a real note in the Atlas repo, then operate a simulated release in the playground. The final assignment gives you a different request and asks for a brief, a ticket, a failing test and a release decision. Use the individual skill guides when you need a prompt or a worked example.' },
             { type: 'text', body: 'Pocock publishes small skills for different engineering decisions. After installing the collection, run /setup-matt-pocock-skills once in the project to choose your tracker and where documents live. If you are unsure where to start, describe your situation to /ask-matt.' },
             { type: 'compare', left: { title: 'Idea: help learners resume', points: ['What do learners lose between sessions: their place, their notes, or their train of thought?', 'In a conversation without a project directory, use /grill-me to examine the problem and possible answers.'] }, right: { title: 'Feature: reopen the last screen', points: ['What happens after finishing a lesson or removing a saved screen?', 'In the Atlas repo, use /grill-with-docs to inspect existing behavior, agree on what “resume” means and record decisions worth keeping.'] } },
+            { type: 'check', prompt: 'Try another request. “Give me a dashboard so I study more.” Before opening the repo, write one question that could change what you build.', answer: 'Ask what happened the last time they intended to study. “I could not find where I left off” suggests retrieval. “I opened the right lesson but had only five minutes” suggests a different experiment. The word dashboard tells you which solution they imagine, but gives little evidence about the obstacle.' },
             { type: 'reading-link', title: 'Matt Pocock · Installation and skill catalog', href: 'https://github.com/mattpocock/skills' },
           ],
         },
@@ -95,6 +98,7 @@ const workflow: Section = {
           blocks: [
             { type: 'example', title: 'Research an external fact', body: '“What does the browser guarantee about storage in private browsing?” Give /research that narrow question. Bring its cited findings back to the feature discussion before promising learners that their place will survive a restart.' },
             { type: 'example', title: 'Prototype an interaction', body: '“Does returning directly to page four feel disorienting?” Give /prototype one sample lesson and two starting states. Try resuming directly, then try a short recap. Record which version lets someone explain where they left off. Use /handoff to carry that finding back from the prototype session.' },
+            { type: 'check', prompt: 'The progress record already contains a screen ID, yet reopening starts at the top. What evidence would you collect first?', answer: 'Follow one real route from the stored checkpoint to the lesson UI. Record the first place the observed screen differs from the saved ID. Once you have a reproducible failure of agreed behavior, /diagnosing-bugs fits. Trying two new layouts would answer a different question.' },
             { type: 'check', prompt: 'Who decides whether a finished lesson should reopen at the beginning?', answer: 'That is a product decision. Inspect what Atlas does today, then settle the intended behavior with the person defining the feature.' },
             { type: 'reading-link', title: 'Matt Pocock · Choosing a workflow with ask-matt', href: 'https://github.com/mattpocock/skills/blob/main/skills/engineering/ask-matt/SKILL.md' },
           ],
@@ -108,6 +112,7 @@ const workflow: Section = {
           id: 'small-feature-or-spec', title: 'Decide what the next session must know',
           blocks: [
             { type: 'text', body: 'If the behavior is agreed and fits in one session, /implement can use the discussion directly. For a feature spanning sessions, /to-spec captures the agreement so another session can implement it. /to-tickets then breaks the work into testable pieces and identifies which ones depend on others.' },
+            { type: 'check', prompt: 'A single-session patch is ready except that the team disagrees about which screen opens after a course edit. What do you give /to-spec?', answer: 'First give the maintainer a concrete case: we saved screen B yesterday and it was removed today. Ask which remaining screen should open. /to-spec records an agreed answer. Sending the disagreement straight to a ticket leaves the implementer to choose product behavior.' },
             { type: 'example', title: 'An Atlas acceptance criterion', body: '“Given I left lesson A on screen three, opening Resume returns me to screen three. If that screen was removed, I land on the first screen of lesson A.” A new session can test both outcomes using this wording.' },
           ],
         },
@@ -126,8 +131,9 @@ const workflow: Section = {
     },
   ],
   quiz: {
-    id: 'matt-pocock-skills-quiz',
+    id: 'matt-pocock-skills-quiz', version: 2,
     questions: [
+      { id: 'diagnose', type: 'mc', prompt: 'A saved checkpoint shows screen 3. Reopening reproducibly shows screen 1, although the team agreed it should show 3. What should the agent bring back first?', options: ['A new layout for resuming', 'A trace showing where screen 3 turns into screen 1', 'A spec asking the team to define Resume again'], answer: 1, explanation: 'The intended behavior is settled. A reproducible trace narrows the implementation fault.', review: { lessonId: 'pocock-idea-to-feature', screenId: 'research-or-prototype', title: 'Choose the evidence for a known failure' } },
       { id: 'q1', type: 'mc', prompt: 'In the Atlas repo, the team disagrees on what “resume” means. Which skill fits?', options: ['/to-tickets', '/grill-with-docs', '/code-review'], answer: 1, explanation: 'The interview can use the existing code and preserve an agreed definition for later work.', review: { lessonId: 'pocock-idea-to-feature', screenId: 'idea-or-feature', title: 'An idea and a feature start in different places' } },
       { id: 'q2', type: 'mc', prompt: 'You need to experience two ways of reentering a lesson to choose between them. What would settle this?', options: ['A cited storage API summary', 'A ticket for each database column', 'A small /prototype with both interactions'], answer: 2, explanation: 'Trying both interactions gives the team direct evidence about how each feels.', review: { lessonId: 'pocock-idea-to-feature', screenId: 'research-or-prototype', title: 'Choose evidence that can settle the question' } },
       { id: 'q3', type: 'mc', prompt: 'The resume behavior is agreed, but the build spans several sessions. What should travel between them?', options: ['A spec with acceptance criteria and tickets with dependencies', 'Only the prototype screenshots', 'Only the original brainstorming prompt'], answer: 0, explanation: '/to-spec preserves the intended behavior. /to-tickets makes the work and its dependencies explicit.', review: { lessonId: 'pocock-spec-to-implementation', screenId: 'small-feature-or-spec', title: 'Decide what the next session must know' } },
@@ -139,30 +145,30 @@ const workflow: Section = {
 export const pocockPath: Subject = {
   id: 'matt-pocock-skills',
   title: 'Matt Pocock’s Engineering Skills',
-  description: 'Use Matt Pocock’s skills on the Atlas repo. Build a notes filter, look up individual skills, and practice choosing your next step.',
+  description: 'Choose a skill for the decision in front of you. Build a notes filter in Atlas, rehearse its release, then take a bookmark request from interview to release review.',
   accent: '#6A5AE0',
   tint: 'rgba(106,90,224,0.12)',
   nodes: [
+    { id: 'workflow', title: 'Start here · Choose your next engineering step', prereqs: [], sections: [workflow] },
     pocockRepoLab,
-    { id: 'workflow', title: 'Engineering workflow', prereqs: ['repo-lab'], sections: [workflow] },
     playgroundTopic,
-    ...pocockFieldGuide,
     {
-      id: 'practice', title: 'Workflow simulator', prereqs: ['workflow'],
+      id: 'practice', title: 'Practice decisions and ship a different feature', prereqs: ['playground'],
       sections: [{
         id: 'pocock-simulation', title: 'Run the simulator',
         lessons: [
           {
             id: 'pocock-workflow-simulator', title: 'Practice Matt Pocock’s workflow', minutes: 6,
             screens: [{
-              id: 'simulate-a-feature', title: 'Choose your next skill',
+              id: 'simulate-a-feature', title: 'Take a notes feature from idea to pilot',
               blocks: [{ type: 'pocock-simulator' }],
             }],
           },
         ],
         quiz: { id: 'pocock-simulation-quiz', questions: [] },
-      }],
+      }, pocockCapstone],
     },
+    ...pocockFieldGuide,
   ],
 }
 

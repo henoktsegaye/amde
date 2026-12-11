@@ -85,23 +85,72 @@ export const systemDesign: Subject = {
             }],
           },
           {
-            id: 'sd-caching', title: 'Cache repeated report reads', minutes: 4,
+            id: 'sd-caching', title: 'Trace two reads of one report', minutes: 3,
             screens: [{
-              id: 'cache-miss', title: 'Follow a cache miss',
+              id: 'cache-miss', title: 'Which store answered the visitor?',
               blocks: [
-                { type: 'text', body: 'Report titles change occasionally and appear on many dashboard loads. After authorizing the request, the API checks a shared cache keyed by workspace and report ID. On a miss it reads the authoritative database, caches the title with an expiry, and returns it.' },
-                { type: 'example', title: 'A title changes at noon', body: 'Commit the new title, then invalidate the cached entry. A later miss can refill it from the database. Concurrent readers can still race with an update, so decide how long the dashboard can tolerate a stale title.' },
-                { type: 'check', prompt: 'At 1,000 title reads per second, how many reach the database with a 95% hit rate? What if the cache starts empty?', answer: 'With one database read per miss, 50 reads per second reach it in steady state. During a cold start, nearly all 1,000 can miss initially. Test that case before depending on the cache for capacity.' },
+                { type: 'text', body: 'Two visitors open report 17 in the same workspace. Both may read it. The database holds its title, “Q1 sales”. The API can also keep a short-lived copy in a shared cache. Trace the two requests and count the database reads.' },
+                { type: 'walkthrough', label: 'Follow the title through the API', frames: [
+                  { title: 'First visitor', body: 'Instance A checks access, then looks up the workspace and report ID in the cache. The entry is absent. This is a miss. A reads “Q1 sales” from the database. Database reads so far: 1.' },
+                  { title: 'Save the copy', body: 'A stores “Q1 sales” under that key with a 60-second expiry and returns the title to the visitor. The database still owns the original.' },
+                  { title: 'Second visitor', body: 'Ten seconds later, instance B checks access and looks up the same key. The copy is still there. This is a hit. B returns “Q1 sales” directly. Database reads across both requests: 1.' },
+                ] },
+                { type: 'check', prompt: 'A third visitor arrives after the entry expires. The report still exists. What does the API return, and how many database reads have the three visitors caused?', answer: 'The expired entry produces a miss. The API reads “Q1 sales” from the database, saves a fresh copy, and returns it. The first and third visitors each caused a database read, for a total of two.' },
+                { type: 'check', prompt: 'What if the second visitor opens report 17 in another workspace that has never loaded it?', answer: 'The workspace forms part of the key. After checking access, B looks up a different entry and misses. The identical report number alone cannot identify which title to return.' },
+              ],
+            }],
+          },
+          {
+            id: 'sd-cache-rename', title: 'Diagnose a stale title after a rename', minutes: 5,
+            screens: [{
+              id: 'rename-order', title: 'When should the writer clear the copy?',
+              blocks: [
+                { type: 'text', body: 'At noon an editor renames report 17 from “Q1 sales” to “Q2 sales”. Saving the new title in the database leaves the old cached copy in place. Clearing that entry is called invalidation.' },
+                { type: 'example', title: 'Try clearing the cache first', body: 'The writer deletes the entry. Before the rename commits, a visitor misses, reads “Q1 sales” from the database, and caches it. The writer then commits “Q2 sales”. A second visitor hits the old copy.' },
+                { type: 'check', prompt: 'Both writer operations finish before either visitor starts. If the writer commits the rename and then clears the entry, what do the visitors see?', answer: 'The first visitor misses, reads the committed “Q2 sales”, and caches it. The second hits that copy. Committing first closes the gap in the example above. A reader already in flight introduces another possible order.' },
+              ],
+            }, {
+              id: 'paused-reader', title: 'What can an in-flight reader put back?',
+              blocks: [
+                { type: 'walkthrough', label: 'Track the database, the cache, and the reader’s copy', frames: [
+                  { title: 'Reader pauses', body: 'The cache is empty. Reader A misses and fetches “Q1 sales” from the database. A pauses before filling the cache. A now holds its own copy of “Q1 sales”.' },
+                  { title: 'Writer finishes', body: 'Writer B commits “Q2 sales” and clears the cache entry. The database now holds “Q2 sales”. The cache is empty. Reader A still holds its earlier result.' },
+                  { title: 'Predict the next hit', body: 'A resumes at its cache-write step. A third visitor arrives just after that write, before expiry. Which title will the visitor see? Identify the operation that supplied it.' },
+                ] },
+                { type: 'check', prompt: 'Reveal the title and trace it back to its source', answer: 'The visitor hits “Q1 sales”. A filled the cache after B cleared it, using the value A had already read. A cache deletion cannot erase a value held inside a running request.' },
+                { type: 'check', prompt: 'Move the pause one line earlier. A misses and pauses before its database read. B commits and clears the entry. A resumes. Predict the title and explain which step changed the outcome.', answer: 'A now reads “Q2 sales” and caches it. Both sequences begin with a miss and end with A filling the cache. The database read moved across the commit, changing the value available to fill it.' },
                 readings.cache,
               ],
             }],
           },
+          {
+            id: 'sd-cache-load', title: 'Estimate database traffic from cache misses', minutes: 5,
+            screens: [{
+              id: 'hit-rate', title: 'How many requests reach the database?',
+              blocks: [
+                { type: 'text', body: 'A hit rate measures the fraction of lookups served by the cache during a particular interval. Suppose each dashboard request looks up one title and each miss reads the database once. For every 100 requests at a 95% hit rate, 95 stop at the cache and five reach the database.' },
+                { type: 'example', title: 'Size the warm database traffic', body: 'At 1,000 requests per second, ten groups of 100 arrive each second. Five misses in each group give 50 database reads per second. In general, multiply requests per second by (100 − hit percentage) / 100.' },
+                { type: 'check', prompt: 'The cache restarts. The first 40 requests each ask for a different title. How many database reads should you expect? Why would yesterday’s 95% hit rate mislead you?', answer: 'All 40 miss. Each asks for a key that nobody has refilled since the restart. If the next 40 repeat those keys before expiry, all 40 can hit. The hit rate depends on the keys requested in that interval.' },
+                { type: 'code-exercise', id: 'cacheLoad' },
+              ],
+            }, {
+              id: 'cache-incident', title: 'Your turn: explain a dashboard incident',
+              blocks: [
+                { type: 'text', body: 'Write a short incident note for the on-call engineer. At 09:00 a reader misses and fetches “Draft”. At 09:01 an editor commits “Final” and clears the entry. At 09:02 the reader fills the cache. At 09:03 a visitor opens the same dashboard before expiry. No other writes occur.' },
+                { type: 'text', body: 'Give the title the visitor sees and the two events that explain it. Later, traffic stabilizes at 600 lookups per second with 80% hits. Estimate database reads per second. Finally, the cache restarts and its first 60 requests all use distinct keys. Predict the database read count for that batch.' },
+                { type: 'check', prompt: 'Compare your incident note with the trace', answer: 'The visitor sees “Draft”. The reader fetched it before the commit and filled the cache after invalidation. During the stable interval, 20% of 600 lookups miss, giving 120 database reads per second. After the restart each of the 60 distinct keys misses once, giving 60 reads for that batch. The batch duration is unknown, so those 60 reads alone cannot tell us a rate.' },
+              ],
+            }],
+          },
         ],
-        quiz: { id: 'sd-read-path-quiz', questions: [
+        quiz: { id: 'sd-read-path-quiz', version: 2, questions: [
           { id: 'state', type: 'mc', prompt: 'A restart must preserve job status. Where should the API write it before acknowledging?', options: ['The submitting instance’s heap', 'The load balancer’s affinity cookie', 'A shared durable job store'], answer: 2, explanation: 'A durable record survives the instance and can be read by another instance.', review: { lessonId: 'sd-routing', screenId: 'shared-state', title: 'Shared job state' } },
           { id: 'bottleneck', type: 'tf', prompt: 'Doubling API instances guarantees twice the throughput when every request waits on one saturated database.', answer: false, explanation: 'The dependency can still limit the rate of completed requests.', review: { lessonId: 'sd-routing', screenId: 'shared-state', title: 'The next bottleneck' } },
-          { id: 'misses', type: 'mc', prompt: 'At 400 title reads per second and a 75% hit rate, how many database reads occur per second if each miss needs one?', options: ['100', '300', '400'], answer: 0, explanation: 'The remaining 25% of 400 reads miss the cache.', review: { lessonId: 'sd-caching', screenId: 'cache-miss', title: 'Cache hit rate' } },
-          { id: 'invalidate', type: 'mc', prompt: 'Which update order lets the next cache miss fetch a committed title change?', options: ['Delete the cached title, wait for a read, then commit', 'Commit the change, then invalidate the cached title', 'Update only the cache and wait for expiry'], answer: 1, explanation: 'Committing first makes the authoritative value available when a reader refills the cache. Concurrent operations can still race.', review: { lessonId: 'sd-caching', screenId: 'cache-miss', title: 'Cache invalidation' } },
+          { id: 'shared-hit', type: 'mc', prompt: 'A fills the shared cache. A second authorized request for the same workspace and title reaches B before expiry. Nothing has changed. Where does B get the title?', options: ['From A’s memory', 'From the shared cache', 'From a new database read'], answer: 1, explanation: 'B can look up the same key and use the copy A stored.', review: { lessonId: 'sd-caching', screenId: 'cache-miss', title: 'Two visitors, one cached title' } },
+          { id: 'invalidate', type: 'mc', prompt: 'A writer clears the entry before it commits a rename. Which event in that gap can leave an old title cached after the commit?', options: ['A reader refills the empty entry from the database', 'A reader checks whether the visitor has access', 'The load balancer sends a request to another instance'], answer: 0, explanation: 'A reader can still fetch the old committed title and cache it. The later database commit leaves that copy in place.', review: { lessonId: 'sd-cache-rename', screenId: 'rename-order', title: 'When to invalidate a copy' } },
+          { id: 'reader-order', type: 'mc', prompt: 'Two readers miss before a rename. One fetches the old title before the commit, the other fetches the new title after it. Both fill the cache after invalidation. What determines the next hit?', options: ['Which reader missed first', 'Which reader first reached the database', 'Which reader wrote its copy into the cache last'], answer: 2, explanation: 'Each reader writes the value it fetched. The last cache write determines which copy remains for the next hit.', review: { lessonId: 'sd-cache-rename', screenId: 'paused-reader', title: 'Follow an in-flight reader' } },
+          { id: 'misses', type: 'mc', prompt: 'At 400 title reads per second and a 75% hit rate, how many database reads occur per second if each miss needs one?', options: ['100', '300', '400'], answer: 0, explanation: 'The remaining 25% of 400 reads miss the cache, giving 100 database reads per second.', review: { lessonId: 'sd-cache-load', screenId: 'hit-rate', title: 'Calculate database traffic' } },
+          { id: 'cold-batch', type: 'mc', prompt: 'Start with an empty cache. Four requests finish one at a time for keys A, B, A, A. Each miss fills its entry and nothing expires. How many database reads occur?', options: ['1', '2', '4'], answer: 1, explanation: 'The first A and B each miss. Both later A requests hit the copy saved by the first one.', review: { lessonId: 'sd-cache-load', screenId: 'hit-rate', title: 'Trace the first requests after restart' } },
         ] },
       }],
     },

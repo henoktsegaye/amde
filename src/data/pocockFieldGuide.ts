@@ -7,24 +7,49 @@ type SkillExample = {
   result: string
   check: string
   answer: string
+  outcome: string
+  preparation: string
+  exhibitTitle: string
+  exhibit: string
+  interpretation: string
+  assignment: string
+  solution: string
   productivity?: boolean
 }
 
-function skillLesson({ name, purpose, prompt, result, check, answer, productivity }: SkillExample): Section {
-  const id = 'pocock-' + name
-  const directory = productivity ? 'productivity' : 'engineering'
+function skillLesson(skill: SkillExample): Section {
+  const id = 'pocock-' + skill.name
+  const directory = skill.productivity ? 'productivity' : 'engineering'
   return {
-    id: id + '-guide', title: '/' + name,
+    id: id + '-guide', title: '/' + skill.name,
     lessons: [{
-      id, title: '/' + name, minutes: 3,
+      id, title: '/' + skill.name, minutes: 8,
       screens: [{
-        id: 'use-' + name, title: 'Using /' + name,
+        id: 'use-' + skill.name, title: skill.outcome,
         blocks: [
-          { type: 'text', body: purpose },
-          { type: 'example', title: 'Try this prompt', body: prompt },
-          { type: 'example', title: 'Example result', body: result },
-          { type: 'check', prompt: check, answer },
-          { type: 'reading-link', title: 'Read Matt’s instructions for ' + name, href: 'https://github.com/mattpocock/skills/blob/main/skills/' + directory + '/' + name + '/SKILL.md' },
+          { type: 'text', body: skill.purpose },
+          { type: 'text', body: skill.preparation },
+          { type: 'reading-link', title: 'Read Matt’s instructions for /' + skill.name, href: 'https://github.com/mattpocock/skills/blob/main/skills/' + directory + '/' + skill.name + '/SKILL.md' },
+        ],
+      }, {
+        id: 'run-' + skill.name, title: 'Run /' + skill.name + ' on the Atlas case',
+        blocks: [
+          { type: 'code', lang: 'Agent prompt', body: '/' + skill.name + ' ' + skill.prompt },
+          { type: 'example', title: 'Worked response', body: skill.result },
+          { type: 'text', body: skill.exhibitTitle },
+          { type: 'code', lang: 'Practice example', body: skill.exhibit },
+        ],
+      }, {
+        id: 'inspect-' + skill.name, title: 'Evaluate the result',
+        blocks: [
+          { type: 'text', body: skill.interpretation },
+          { type: 'check', prompt: skill.check, answer: skill.answer },
+        ],
+      }, {
+        id: 'practice-' + skill.name, title: 'Try /' + skill.name + ' on a different case',
+        blocks: [
+          { type: 'text', body: skill.assignment },
+          { type: 'check', prompt: 'Compare your attempt with a worked answer', answer: skill.solution },
         ],
       }],
     }],
@@ -33,13 +58,20 @@ function skillLesson({ name, purpose, prompt, result, check, answer, productivit
 }
 
 function chapter(id: string, title: string, after: string, examples: SkillExample[]): Node {
-  return { id, title, prereqs: [after], sections: examples.map(skillLesson) }
+  return { id, title: 'Skill guide · ' + title, prereqs: [after], sections: examples.map(skillLesson) }
 }
 
 export const pocockFieldGuide = [
   chapter('discovery', 'Set up and explore an idea', 'workflow', [
     {
       name: 'setup-matt-pocock-skills',
+      outcome: "Make a fresh session find the right tracker",
+      preparation: "Imagine opening Atlas tomorrow with no chat history. You ask the agent for the parent spec, and it searches GitHub even though yesterday’s tickets were local. Both sessions had the skills installed. The missing piece was a durable project convention. Bring the practice checkout, the tracker you want to use, and any instructions the repo already contains.",
+      exhibitTitle: "Practice configuration",
+      exhibit: "Tracker: local Markdown in this checkout\nDomain language: one project glossary\nDecision history: use the repo’s existing ADR location if present\nVerification: a new session can locate a spec by reading project instructions",
+      interpretation: "Walk the resulting diff as if you had just cloned the project. Follow the tracker pointer to its destination. Then follow the glossary pointer. A directory created by the installer establishes where files can live. A discoverable instruction tells the next session which directory the team actually uses. If there are two instructions pointing to different trackers, ask which convention should win before filing a practice issue.",
+      assignment: "A teammate imports a repo that already uses Linear for work and Markdown for ADRs. They install the skills and propose creating a new local issue folder. Write their setup brief and one check for the next session.",
+      solution: "Keep the existing split. Identify the Linear team or project from the maintainer and the ADR location from the repo. Ask setup to record those choices. In a fresh session ask where a new feature ticket belongs and where a durable design decision belongs. Correct answers should cite the recorded conventions. Creating a second ticket store would give the next session two plausible answers.",
       purpose: 'Run this once in a repository so later skills can find its issue tracker, triage labels and domain documents. Installation makes the skills available to your agent. This step teaches those skills how this particular team works.',
       prompt: 'Inspect this Atlas lab checkout. Configure local Markdown tickets for practice, use a single Atlas glossary and show the files you intend to write. Keep existing project instructions.',
       result: 'The agent finds the remote and existing conventions, confirms the tracker choice, then records where tickets, definitions and architectural decisions live. Later, /to-spec can save an issue without asking where it goes.',
@@ -47,6 +79,13 @@ export const pocockFieldGuide = [
       answer: 'Ask the agent where it would publish a practice ticket and which file establishes that convention. Check the file it cites against your choice.',
     }, {
       name: 'ask-matt',
+      outcome: "Route a request when its cause is still ambiguous",
+      preparation: "“Notes disappeared” can describe three different jobs. A note might have failed to save, the learner might be looking in another path, or they might be asking for global search. The router needs the observation, what you have already tried, and the decision you cannot make. Give it the smallest case you have before asking for a workflow.",
+      exhibitTitle: "Two replies to the same intake",
+      exhibit: "Intake: saved “retry” in Backend yesterday; AI path is empty today.\nObservation A: reopening Backend shows “retry”.\nObservation B: reopening Backend immediately after saving also shows an empty list.",
+      interpretation: "Use A to discuss the intended search scope with /grill-with-docs. Use B to start /diagnosing-bugs with an exact save-and-reopen sequence. A third reply, “we already agreed on cross-path results and have a ready ticket”, points toward /implement. Notice what moved the recommendation each time: evidence about existing behavior or an agreement about future behavior. Naming more tools would add no evidence.",
+      assignment: "A PM asks for “faster exports”. One report takes 40 seconds, but the team has never chosen a target. Write the request you would give the router. What new observation would change its recommendation?",
+      solution: "Supply the measured report, its size and the missing target. Ask which question to settle first. An interview can clarify whether success means seeing a job ID immediately or downloading a finished file sooner. If the same input now takes 40 seconds instead of its established two seconds, provide both measurements and ask for a diagnosis. A defensible answer explains the switch.",
       purpose: 'Use this when you know the situation but cannot choose a skill. Describe the evidence you already have, the decision still open, and the size of the job. It routes you through the catalog.',
       prompt: 'A learner says their notes disappeared. I have the Atlas checkout and one screenshot. I do not know whether saving failed or the learner switched paths. Which skill should I use first, and what would change that choice?',
       result: 'If there is a reproducible loss after saving, investigate with diagnosing-bugs. If reopening the original path reveals the note, interview the learner with grill-with-docs about how they expected retrieval to work.',
@@ -54,6 +93,13 @@ export const pocockFieldGuide = [
       answer: 'It identifies one observation that changes the next step. A fixed list of every skill gives you no decision rule.',
     }, {
       name: 'grill-me', productivity: true,
+      outcome: "Interview someone who has brought you a solution",
+      preparation: "Start with the person who experienced the problem. They may say “I need AI search” because search is the solution they can picture. Ask them to replay one failed lookup. Their first click, what they remembered, and the moment they gave up give you a task you can repeat with a cheaper experiment.",
+      exhibitTitle: "Example interview notes",
+      exhibit: "Request: “Build AI search.”\nLast attempt: opened Backend, checked three lessons, gave up.\nRemembered clue: the word “retry”.\nCandidate trial: find one known note using that clue.\nOpen question: what happens when the learner remembers only the idea?",
+      interpretation: "Change one answer mid-interview. If the learner remembers an exact word, a plain text filter could settle the first case. If they remember “how we avoid charging twice” while the note says “idempotency”, that trial misses the target. Ask for the actual note and remembered phrase before choosing the next experiment. Carry the failed lookup and a success condition into planning.",
+      assignment: "A founder wants daily push notifications because learners skip lessons. Write two interview questions and a possible answer that would make notifications a poor first experiment.",
+      solution: "Ask for the last missed session and what happened when the learner next had time. “I opened the app on schedule but could not find the unfinished exercise” shifts the experiment to resuming. “I had time and forgot to open it” supports testing a reminder. Both answers address the original complaint, but they imply different builds.",
       purpose: 'Use this for brainstorming when the idea is still loose and there is no repo to inspect. The interview turns an attractive solution into questions about an actual problem. Your job is to supply observations and correct the agent’s assumptions.',
       prompt: 'I want to add AI search to my learning app. Interview me about the last time I failed to find something and what would count as finding it.',
       result: 'Agent: “What did you remember?” Learner: “The exact word retry.” Agent: “Would typing that word into the current path solve that instance?” The answer narrows the first experiment to ordinary text matching.',
@@ -61,6 +107,13 @@ export const pocockFieldGuide = [
       answer: '“I remember the meaning but none of the words.” Collect that example and try a retrieval task with it before choosing a matching algorithm.',
     }, {
       name: 'grill-with-docs',
+      outcome: "Make the repo answer facts and the maintainer decide policy",
+      preparation: "Open src/data/pathNotes.ts and src/components/PathNotes.tsx in the Atlas lab. Trace how a note gets its path and how the panel groups it. Then write two columns in your notes: what the code already establishes and what only the learner can choose. Bringing that distinction into the interview saves you from debating an implementation fact or quietly turning it into a product rule.",
+      exhibitTitle: "Excerpt from an Atlas decision record",
+      exhibit: "Observed: readPathNotes receives a user/path prefix.\nObserved: an empty lessonHref goes in General path notes.\nQuestion: does a match in a lesson title count?\nDecision for this trial: search saved body text.\nCounterexample: body “indexes”, lesson “Retry budget”, query “retry” → hidden.",
+      interpretation: "Have the agent play the counterexample back. If the maintainer expects the note to appear, the written rule and the expected result disagree. Resolve that disagreement before asking /to-spec to capture the feature. A glossary entry can preserve the meaning of “general note”. A design decision record earns its place when a consequential choice and its rationale will matter to a later session.",
+      assignment: "The team asks for “shared bookmarks”. One developer means visible on a second device owned by the same user. Another means visible to a colleague. Outline the repo inspection, the question you would ask and a test that makes the difference visible.",
+      solution: "Inspect how the current reader scopes records by account. Ask “If I bookmark a lesson on my phone, should another account in my workspace see it?” Record examples for the same account on a laptop and a colleague on the same laptop. Those cases force the two meanings apart and give the future spec a concrete boundary.",
       purpose: 'Use the repo-aware interview when making a product decision in an existing project. Let the agent answer factual questions from code. Spend your time on choices the repo cannot settle. Record durable vocabulary or architectural decisions when they emerge.',
       prompt: 'Read PathNotes.tsx and pathNotes.ts. Interview me about finding a remembered note. What is already scoped by the reader, and which search behaviors still need me to choose?',
       result: 'The reader already scopes notes to a user and a path. The agent asks whether lesson titles count as matches. You choose body text only. Together you test that choice against a note called “try again” under a lesson titled “Retries”.',
@@ -68,6 +121,13 @@ export const pocockFieldGuide = [
       answer: 'Point it back to the save handler and ask for the read/write trace. Then answer the product question about what the learner expects.',
     }, {
       name: 'grilling', productivity: true,
+      outcome: "Ask questions in an order that can change the design",
+      preparation: "An interview with twelve questions can waste eleven answers when the first answer changes the scope. Sketch which decisions depend on one another. Start with independent questions whose answers change the work. Give a recommendation with enough reasoning that the learner can correct the assumption behind it.",
+      exhibitTitle: "A dependency sketch for note retrieval",
+      exhibit: "First round: what clue survives? Which collection is the learner looking in?\nIf the clue is a word → ask which fields count as matches.\nIf the clue is a lesson → ask how to disambiguate lessons with the same title.\nOnly if multiple paths participate → ask how to distinguish their results.",
+      interpretation: "Taking one branch should cause you to drop some questions and invent better ones. Suppose the learner says “I only remember the lesson”. Asking about case-insensitive substring matching now spends interview time on a mechanism that cannot use the clue. Ask them to retrieve one note when two lessons share a title. Their answer determines which context the interface needs to show.",
+      assignment: "Plan the first round for “remind me to review”. Identify two questions you can ask together and one you should postpone. Explain which possible answer makes the postponed question unnecessary.",
+      solution: "Ask what event creates a review obligation and how the learner knows it is done. If the answer is “I look at wrong answers when I open Atlas”, the next branch is an in-app queue. If the learner needs a prompt while away, timing and delivery become relevant. Asking about notification hours first assumes a delivery channel before anyone has chosen one.",
       purpose: 'This is the interview technique behind several named workflows. It groups decisions whose prerequisites are settled into a round. Each answer determines which questions become worth asking next. An agent can use it inside another skill.',
       prompt: 'Use grilling to settle the scope of note retrieval. Show me the first round with your recommended answers, then wait for mine.',
       result: 'Round one asks which path to search and what a learner remembers. After you say “current path, body text”, round two can ask about case and substring matching. Cross-path result ranking falls out of the discussion.',
@@ -75,6 +135,13 @@ export const pocockFieldGuide = [
       answer: 'Which notes enter the result set depends on scope. Ranking results across paths is wasted design work if a lookup never crosses a path.',
     }, {
       name: 'domain-modeling',
+      outcome: "Stress-test a word against two similar records",
+      preparation: "In a planning thread “general” has begun to mean “available everywhere”. In Atlas, a note can lack a lesson and still have an owning path. Give the agent two concrete records and ask it to predict the same action against each. A useful definition lets two developers make the same prediction independently.",
+      exhibitTitle: "Example glossary entry",
+      exhibit: "Path note — a note belonging to one user and one path.\nGeneral path note — a path note with no lesson target.\nLesson note — a path note attached to a lesson within that path.\nExample: a general note saved in Backend appears under General in Backend.",
+      interpretation: "Test the definition by moving between paths. If a writer says a general note becomes visible in AI merely because its lesson is blank, ask which part of the definition supports that prediction. Then check the storage prefix. This is how a term can reveal an actual disagreement about behavior. Carry the agreed term into tickets, examples and test names so later contributors use the same boundary.",
+      assignment: "Product calls both a quiz attempt and a passed section “completion”. A learner scores 40% and retries tomorrow. Write definitions that let support answer whether yesterday counts.",
+      solution: "Define an attempt as a submitted quiz with a recorded result. Define a passed section by its passing condition. Yesterday created an attempt and can supply review material, while the section remains open for retry. Include the failing case in the glossary. A definition that works only for a 100% score cannot resolve the original disagreement.",
       purpose: 'Use this when different people use the same word for different things. Turn the ambiguity into examples, choose precise terms with the team, and capture the distinction in the glossary. Record a consequential choice in an ADR when its rationale matters later.',
       prompt: 'Check “path note”, “general note” and “lesson note” against the PathNote record. Is a general note visible across every path? Give me a counterexample before we settle the glossary.',
       result: 'A general note has no lesson target but still belongs to a single user and path. A lesson note has a lesson target within that path. Therefore the general group participates in current-path search.',
@@ -82,6 +149,13 @@ export const pocockFieldGuide = [
       answer: 'Create a general note in Backend Engineering, then open AI Engineering. If the definition predicted it would appear there, the definition contradicts the scope.',
     }, {
       name: 'research',
+      outcome: "Turn a source claim into an engineering decision",
+      preparation: "A learner pastes café from two keyboards. The words look identical, but an exact match sometimes fails. Write down the factual question before searching: can two Unicode sequences render alike and still compare unequal in JavaScript? The product question comes later, when you decide which equivalences the search should accept.",
+      exhibitTitle: "Try this in a JavaScript console",
+      exhibit: "const composed = \"caf\\u00e9\"\nconst decomposed = \"cafe\\u0301\"\ncomposed === decomposed                         // false\ncomposed.normalize(\"NFC\") === decomposed.normalize(\"NFC\") // true\n\"cafe\".normalize(\"NFC\") === composed            // false",
+      interpretation: "Use the first comparison to reproduce the discrepancy. The second tests canonical equivalence. The third is the counterexample that keeps a sourced technical fact from becoming an accidental promise of accent-insensitive search. Ask for the primary reference, the tiny reproduction, and a sentence saying exactly which observed case the proposed change fixes. Put the open product choice back in the feature discussion.",
+      assignment: "Someone claims “normalizing both strings will make resume match résumé”. Write a three-case research note that lets a reviewer evaluate that claim without trusting the summary.",
+      solution: "Compare an identical spelling, a visually identical spelling with decomposed accents, and a spelling missing accents. Report the actual results and the normalization form. Explain that NFC can unify canonically equivalent representations while preserving accents. Ask the maintainer whether dropping accent distinctions is desirable for the supported languages.",
       purpose: 'Use research for a factual question that sources can settle. Matt’s skill delegates the investigation and saves a cited Markdown note. Give it one question and explain which engineering choice depends on the answer.',
       prompt: 'For a future Portuguese version, investigate how JavaScript represents accented characters. Use the standard or MDN. Give one pair of strings that looks identical but compares differently, and say what normalization would address.',
       result: 'A useful research note shows a precomposed é and an e followed by a combining acute accent, cites the normalization behavior, and supplies a tiny comparison you can run. Whether accent-free typing should match accented text remains a product choice.',
@@ -89,6 +163,13 @@ export const pocockFieldGuide = [
       answer: 'The source, the executable example, and its consequence for the requirement. A list of search libraries would leave the original question open.',
     }, {
       name: 'prototype',
+      outcome: "Design a trial that could change your mind",
+      preparation: "Suppose the team has already agreed which notes count as matches. The remaining question is whether someone can find the search control and return to their original view on a phone. Define the task, keep the data constant and choose what you will watch before building. A disposable prototype is valuable when its result can change which interaction you ship.",
+      exhibitTitle: "Trial card for two variants",
+      exhibit: "Fixture: same six notes, same ordering, same phone width.\nTask: find “retry budget”, then return to the complete list.\nA: visible input. B: icon that reveals the input.\nObserve: first action, whether the result is visible with keyboard open, how the learner clears.\nRecord unexpected actions alongside completion.",
+      interpretation: "Ask someone to perform the task without telling them where to tap. If they open the wrong lesson first, write down that action. A timesheet saying “finished in 15 seconds” hides why the variant was slow. Try the second layout with another participant or vary the order to reduce familiarity effects. Carry the observation and fixture into the spec. Persistence and cross-device behavior need a separate implementation check.",
+      assignment: "Two prototypes show different empty states. Variant A uses a six-note path and B uses an empty account. Someone concludes B makes clearing easier. Redesign the trial and name one observation that would support either result.",
+      solution: "Start each variant with the same nonempty list. Ask the learner to enter a query with no matches and restore all notes. In A, see if they discover the clear action. In B, see if they erase the query manually or leave the panel. Now both paths can restore something visible, and the difference you observe actually bears on recovery.",
       purpose: 'Use a disposable implementation when the answer depends on trying something. A logic prototype can expose state transitions. A UI prototype can let someone compare interactions with identical sample data. Define the task and observation before building.',
       prompt: 'In a scratch directory build two phone-width versions of the notes panel from the same six fake notes. One always shows search. One reveals it from an icon. Ask me to find the note containing retry.',
       result: 'Record whether the learner discovers the control, how many actions it takes, and whether the keyboard obscures the match. Return that observation and the chosen interaction to the original planning session.',
@@ -99,6 +180,13 @@ export const pocockFieldGuide = [
   chapter('planning', 'Plan the work and resolve decisions', 'discovery', [
     {
       name: 'to-spec',
+      outcome: "Write an agreement a fresh session can test",
+      preparation: "Gather the decisions already made in the notes interview. For each promise, find a fixture and a user action that would expose a violation. A spec is ready to leave the conversation when another person can distinguish a passing implementation from one that looks convincing in a demo. An unresolved preference still needs an owner.",
+      exhibitTitle: "Excerpt from a local practice spec",
+      exhibit: "Goal: retrieve a remembered word within the open path.\nFixture: Backend contains “Retry later” (general), “retry budget” (lesson), and “indexes”. AI has another “Retry later”.\nAction: type “ RETRY ” in Backend.\nExpected: the two Backend matches retain their groups. Clear and reopen to see all three originals.\nDeferred: matching lesson titles and searching other paths.",
+      interpretation: "Try two bad implementations against the excerpt. One uses the correct matcher on every path. It returns a third retry note, so the scope assertion catches it. Another discards hidden records. It passes the initial lookup but fails after clearing and reopening. This exercise shows why a spec needs both a positive example and a condition that would reveal a plausible mistake. Name the Notes panel as the place to check the behavior.",
+      assignment: "Write a spec excerpt for sorting a saved list by newest first. Two items can share a timestamp, and nobody has decided how to break ties. What can you publish as agreed and what must you take back to the maintainer?",
+      solution: "Use two distinct times to state the agreed ordering and a reload to test whether it persists. For a tie, show two items with the same time and ask whether either order is acceptable or a stable order matters. Record that answer before specifying a tie breaker. Inventing an ID sort would silently turn your implementation preference into a product requirement.",
       purpose: 'Once the behavior is agreed, turn the conversation into a durable spec in the configured tracker. The skill synthesizes decisions and checks where the work can be tested. Resolve missing product decisions before asking it to publish.',
       prompt: 'Write the local spec from our notes-filter conversation. Include current-path scope, substring matching, clear and zero-result behavior. Propose a test through the open Notes panel.',
       result: 'A story says a learner can enter “ RETRY ” and retrieve both matching bodies, including a general note, while preserving their groups. It names cross-path search as outside this release and identifies the panel as the observable test boundary.',
@@ -106,6 +194,13 @@ export const pocockFieldGuide = [
       answer: 'A fixture, an action and an expected visible result. A developer should be able to decide whether their change passes without consulting the original chat.',
     }, {
       name: 'to-tickets',
+      outcome: "Slice the spec where someone can demonstrate progress",
+      preparation: "Read the acceptance examples and sketch the shortest route from a learner action to a visible result. A ticket can cross a component, a matcher and a test if those pieces together deliver one usable change. A dependency is a reason the later behavior cannot be finished yet. Shared filenames alone do not prove that two tickets block one another.",
+      exhibitTitle: "Example ticket graph",
+      exhibit: "A — Enter “retry” in Notes and clear to restore all groups. Demo at the panel. Ready.\nB — From zero results, use Clear to recover. Reuses A’s input and list. Blocked by A.\nC — Give the existing note editor an accessible label. Demo saving through the labeled field. Independent of A.",
+      interpretation: "Imagine reviewing only the diff for A. Can a reviewer follow its ticket and see a learner retrieve a note? Now remove A and attempt B. Without an input that filters, there is no empty result state from which to recover. C can be verified against the existing editor before either change lands. Capture these reasons in the tracker so a fresh implementer can select ready work without reconstructing the planning conversation.",
+      assignment: "Split “save a lesson, rename a bookmark, and find bookmarks by alias”. Identify the smallest useful change, the blockers and a demonstration for the last ticket.",
+      solution: "A saves a lesson and reopens it from a list after reload. B gives one saved lesson an alias and displays it on reopening. C searches saved aliases and opens the intended lesson from a result. B needs a saved item and C needs an alias to search. Seed two bookmarks with different aliases for C’s demo. Standalone schema or styling tickets would leave the reviewer without that user journey.",
       purpose: 'Split agreed work into small pieces that each deliver a behavior someone can try. Mark the tickets that must finish before each piece can start. A local tracker records those dependencies in files.',
       prompt: 'Turn the notes spec into tickets sized for fresh sessions. Give each a demonstrable result, a test boundary and any blockers. Show me which ticket can start today.',
       result: 'A filters and restores notes through the real panel. B adds a helpful zero-results state with a clear action and depends on A. For a one-session change the single accepted behavior may already be a sufficient brief.',
@@ -113,6 +208,13 @@ export const pocockFieldGuide = [
       answer: 'The observed behavior needs no stored search query, and a database column alone demonstrates nothing to the learner. Start at the retrieval task.',
     }, {
       name: 'wayfinder',
+      outcome: "Map decisions while the implementation is still unknowable",
+      preparation: "A team wants offline notes on two devices. Estimating sync work now would hide several different possible products. Start with a destination the team could recognize: after reconnecting, both devices agree on the notes and the learner understands what happened to concurrent edits. Then list the decisions preventing a credible implementation brief.",
+      exhibitTitle: "Example decision map",
+      exhibit: "D1: What identifies one note when the same note exists on two devices?\nD2: What should the learner see after concurrent edits to that note? Depends on D1.\nD3: What happens when one device deletes while another edits? Depends on D1 and the conflict policy.\nClose each decision with a concrete before/after example.",
+      interpretation: "D1 might settle on a stable note ID that survives text changes. That gives D2 a way to distinguish two edits to one note from two separate notes. D2 can then settle whether to expose two versions. D3 can reuse that policy or introduce an exception. Until those answers exist, “implement a merge function” has no single correct result. Once they exist, carry the examples into /to-spec.",
+      assignment: "Map decisions for sharing a course with a team. Give two different meanings of “share” and identify which later decision each one unlocks.",
+      solution: "A team might distribute a snapshot or subscribe to future revisions. Settle that first with an example of a later edit. A snapshot raises the question of whether recipients keep access after leaving. A subscription also needs an update and permission policy. Close the first decision by writing what one recipient sees tomorrow, then assign the next unresolved decision.",
       purpose: 'Use this when the decisions themselves cannot fit in one session. Its map holds decision tickets and their dependencies. Define what the team needs to know before it can commission a build.',
       prompt: 'Map the decisions needed for cross-device notes in Atlas. We need to agree what happens when two offline devices edit the same note before we estimate implementation.',
       result: 'A map starts with “What identifies the same note across devices?” That decision informs “How do we represent an edit?” and then “Which conflict can the learner resolve?” Each closed decision explains what the next session may assume.',
@@ -120,6 +222,13 @@ export const pocockFieldGuide = [
       answer: 'When the conflict policy and other blocking choices are settled and someone can describe the behavior. A decision ticket can close with a documented choice and zero production code.',
     }, {
       name: 'triage',
+      outcome: "Distinguish a bug report from a missing product decision",
+      preparation: "An issue says “all my notes are gone”. Triage aims to get this report to the person who can act on it. Read the report and its comments before deciding the next state. Identify what the reporter saw, what the current product promises, and one observation that could change the classification. Check your tracker’s configured labels before applying any.",
+      exhibitTitle: "Example triage note",
+      exhibit: "Reported: after moving from Backend to AI, the panel is empty.\nKnown: a note was visible in Backend yesterday.\nMissing: does it appear after reopening Backend on the same account and device?\nNext owner: reporter can supply this observation.\nConditional outcome: same-path loss → reproducible bug; original note present → discuss cross-path retrieval.",
+      interpretation: "“Could not reproduce” is weak when the investigator used a different account and path. Record the environment that matters and ask for the smallest missing observation. If the reporter can reproduce actual loss, preserve the steps and expected behavior for diagnosis. If the question is a product change, keep their example and route it to the person who can decide the desired scope.",
+      assignment: "A learner reports a wrong quiz score. You can reproduce the displayed 67% from two correct answers out of three. Draft a triage reply that could distinguish arithmetic trouble from an incorrect answer key.",
+      solution: "Acknowledge the observed 2/3 and its rounded display. Ask which question they dispute, what they selected, and which lesson passage supports their answer. If the key disagrees with taught material, file a content issue with the question and passage. If the recorded selections differ from what they submitted, investigate answer capture instead.",
       purpose: 'Use triage when a tracker entry is too vague to act on. Verify the report, classify it, and apply the repo’s configured category and state. A ready ticket should tell a fresh agent exactly which outcome to reproduce.',
       prompt: 'Triage the local issue “my note vanished”. Read its comments. Determine the path, account and steps needed to reproduce it before marking it ready.',
       result: 'If the reporter only says “I went back later”, ask which path they reopened and keep the ticket waiting for information. If they can save a note, reload the same path and lose it consistently, record the steps and example data in a bug brief.',
@@ -127,6 +236,13 @@ export const pocockFieldGuide = [
       answer: 'When the original path still contains the note and the requested behavior is finding it across paths. Keep that expectation distinct from a verified loss.',
     }, {
       name: 'to-questionnaire', productivity: true,
+      outcome: "Get the missing evidence from the person who has it",
+      preparation: "The learner who reported the lost note will be offline during planning. Before drafting questions, identify the recipient, what they actually experienced, and which decision the team will make from their reply. Matt’s skill first clarifies the send with you. A questionnaire should then work for a recipient who never saw your conversation.",
+      exhibitTitle: "Example draft for a learner",
+      exhibit: "We’re deciding how to help you reopen a saved note. Think of your last failed lookup.\n1. What were you trying to recover? Paraphrase any private text.\n2. Before opening Atlas, what did you remember about it?\n3. Where did you look first, and what happened next?\n4. How did you eventually find it, if you did?",
+      interpretation: "Read each answer as evidence. A remembered phrase gives a body-search prototype a realistic query. Remembering the lesson but none of the words makes navigation a plausible first trial. If the recipient says “I just wanted bookmarks”, ask for the last instance so you can distinguish saving a lesson from recovering a note inside it. The maintainer can use that evidence even if the respondent suggests no solution.",
+      assignment: "Draft a three-question request to a support engineer who sees failed exports. You need to decide between improving progress feedback and fixing a completion failure. What information should their reply contain?",
+      solution: "Ask for one recent case, what status the customer saw and when, and whether a file eventually became available. Ask for a sanitized timeline if possible. A successful file that arrived with no visible status supports a feedback investigation. A job that never produced a file belongs in diagnosis. Asking support to vote for a spinner gives you neither observation.",
       purpose: 'Use this when someone outside the session holds the knowledge you need. Identify the recipient and the decision their answers will inform. Draft a short Markdown questionnaire that works asynchronously.',
       prompt: 'I need one learner’s input on note retrieval. They use Atlas weekly. Draft questions I can send to learn what they remember about a lost note and where they looked.',
       result: 'The draft asks “Describe the last note you tried to find”, “What words or lesson did you remember?” and “Where did you look first?” Their actual recall helps decide between body search, lesson navigation and cross-path retrieval.',
@@ -137,6 +253,13 @@ export const pocockFieldGuide = [
   chapter('delivery', 'Build, test and review a change', 'planning', [
     {
       name: 'implement',
+      outcome: "Turn a ready ticket into a change a reviewer can run",
+      preparation: "Start a fresh agent session on the lab branch. Hand it the actual tracker reference and parent spec. Ask it to restate the learner action and find the existing code that already supplies the input. This catches a wrong-ticket or wrong-repo mistake before it becomes a convincing implementation of something else.",
+      exhibitTitle: "Example implementation record",
+      exhibit: "Agreement: searching “retry” in the current path preserves general and lesson notes.\nFirst failure: the fixture reaches Notes but cannot find the search input.\nChange: derive visible groups from the loaded notes and current query.\nObserved: 2 matches; clearing and reopening restores all 3 original notes.\nReview boundary: the branch diff from the recorded starting commit.",
+      interpretation: "Walk the record backward. The two matching notes prove that the positive path works. The third note returning after reopening is evidence about preservation. A green progress-sync suite gives useful compatibility coverage, but it cannot demonstrate either interaction. Ask for the focused behavioral evidence and inspect the diff for writes that could invalidate the preservation claim. Record any platform still untested.",
+      assignment: "A ready ticket says “Resume returns to screen three after reload”. The agent returns a passing test for serializing the number 3. Write the next instruction and define when the ticket is ready for review.",
+      solution: "Have it start from the lesson UI, visit screen three, leave, reload and use the normal Resume action. Check the screen the learner actually sees. This crosses persistence and navigation and would fail if the router ignored a correct checkpoint. Preserve the focused result alongside the repo checks and the commit for review.",
       purpose: 'Give this a well-defined change or a ready ticket. Supply the spec, the agreed test boundary and the intended branch. The skill drives implementation, runs checks, commits on the current branch and reviews the change.',
       prompt: 'Implement local ticket A on lab/find-a-note. Read its parent spec. Test through the Notes panel with general and lesson notes. Report the failing and passing observations and the commit to review.',
       result: 'You receive a change you can check out, a focused test or recorded run, and the result of the repo checks. Clearing the query should reveal all original notes. If review finds that a group disappeared, the follow-up fix gets checked as well.',
@@ -144,6 +267,13 @@ export const pocockFieldGuide = [
       answer: 'Give it the ticket path or tracker reference and the parent spec. Ask it to state the ticket title so you know it picked the right item.',
     }, {
       name: 'implement-spec',
+      outcome: "Run independent work and integrate dependent behavior",
+      preparation: "A multi-ticket spec creates two scheduling problems: which tickets can start now, and which combined behaviors need verification after merge. Draw the blocking edges first. Give each implementer its own ready ticket, the shared acceptance criteria and a clear integration baseline. The coordinator owns the final combined result.",
+      exhibitTitle: "Example integration trace",
+      exhibit: "Start: A (filter) and C (editor label) ready. B (clear empty state) waits for A.\nA integrated: B now starts from a baseline containing A.\nC integrated: editor and filter now coexist in one panel.\nFinal trial: edit a note, search for its updated text, reach zero results, clear, reopen.",
+      interpretation: "Suppose the filter and editor each shipped with an accessible label of “Notes”. Both isolated tests can pass when only one field is present. Once integrated, a learner or test may select the wrong control. This failure exists only in the combined panel. Review ticket-level evidence, then exercise the journey across their boundaries on the integration branch.",
+      assignment: "Three tickets add lesson bookmarks, export saved bookmarks, and adjust an unrelated lesson heading. A fourth fixes formatting in the exporter. List the ready frontier after bookmarks lands, assuming the heading is still in progress.",
+      solution: "Export is now ready on a baseline containing bookmarks. The heading may continue independently. Export formatting waits for the exporter unless the contract and standalone behavior were explicitly established earlier. After integrating, export the bookmark that was just saved and inspect the actual file. Four closed tickets alone cannot show that their outputs connect.",
       purpose: 'Use this for an entire spec that already has linked tickets and blocking edges. It coordinates implementers in separate worktrees and combines their work on an integration branch. Independent tickets can progress together.',
       prompt: 'Implement the full saved-notes spec from our local tracker on an integration branch. Ticket A adds filtering, B depends on A for zero results, and C is an independent fix to the existing note editor label.',
       result: 'A and C can start from the integration baseline. B starts once A is integrated. The final review checks the combined panel, including keyboard focus when both filter and editor are present.',
@@ -151,6 +281,13 @@ export const pocockFieldGuide = [
       answer: 'Two independently passing changes can conflict in the same panel. Exercise the combined behavior on the integration branch before treating the spec as finished.',
     }, {
       name: 'tdd',
+      outcome: "Build one observable behavior per red–green cycle",
+      preparation: "Pick the interface a learner or a real caller relies on. In Atlas the agreement is about what appears in the Notes panel. A test of a private filtering function can go green while the UI still ignores its return value. Start with a mixed fixture, because an implementation that displays every note will otherwise look exactly like a working filter.",
+      exhibitTitle: "Sketch of a panel test",
+      exhibit: "seed general “Retry later”, lesson “retry budget”, lesson “indexes”\nopen Notes; enter “ RETRY ”\nexpect “Retry later” and “retry budget” visible\nexpect “indexes” absent\nNext cycle: clear input; expect “indexes” visible again",
+      interpretation: "Run the first check before implementing. A missing labeled input is the expected failure on the pinned checkout. An authentication failure tells you the fixture never reached the target. Make only the first behavior pass, then add the clearing check. If clearing fails, a plausible cause is that the implementation replaced its original list with the matches. Refactor after green and rerun both observations.",
+      assignment: "A learner can already see every bookmark. You need alphabetical sorting. Design an initial fixture and assertion that must fail on the unchanged UI. Then propose a second behavior for the next cycle.",
+      solution: "Create Zebra first and Apple second. Assert the visible row order is Apple, Zebra after selecting ascending sort. Asserting only that both labels exist would pass before any implementation. For the next cycle, switch back to saved order and expect Zebra, Apple. That catches a solution that mutated the collection and lost its original ordering.",
       purpose: 'Use one red–green–refactor cycle per observable behavior. A test boundary is the place where you can act and see the result. Here the panel lets you type a query and inspect groups without tying the test to a React state variable.',
       prompt: 'Work test-first. Seed “Retry later”, “retry budget” and “indexes”. Write just the first test for filtering at the panel, show it fails for the expected reason, then implement enough to pass. Add clearing as the next cycle.',
       result: 'First failure: the labeled filter cannot be found. After the field and matching logic are present, two matches appear. The next test clears the query and expects the indexes note to return. The tests can survive a later change to the matching implementation.',
@@ -158,6 +295,13 @@ export const pocockFieldGuide = [
       answer: 'Check the assertion. A test that only confirms both retry notes exist also passes in an unfiltered list. Assert the nonmatching note disappears.',
     }, {
       name: 'diagnosing-bugs',
+      outcome: "Find the first boundary where evidence changes",
+      preparation: "You have two matching notes but only one is visible. Preserve a reproducible input before changing code. List competing explanations: the reader dropped a record, the predicate rejected it, or the grouping/rendering code hid it. Choose a measurement whose possible results would send you to different files.",
+      exhibitTitle: "Example diagnostic trace for the lab branch",
+      exhibit: "Input: one general “retry”, one lesson “retry”, query “retry”.\nAfter readPathNotes: [general, lesson]\nAfter predicate: [general, lesson]\nRendered groups: [lesson]\nControl: clearing the query shows both again.",
+      interpretation: "The middle observation rules out a broken matcher for this fixture. Inspect where matching records become groups, including the empty lessonHref of a general note. If the trace instead showed only the lesson after the predicate, inspect the predicate first. This is why “try a new regular expression” was a guess. A fix should turn the original reproduction green and preserve a nearby already-working case.",
+      assignment: "An export is missing a column. The database row contains it, the API JSON contains it, and the downloaded CSV lacks it. Pick one next measurement. Explain what each possible result would mean.",
+      solution: "Inspect the row passed to the CSV writer. If it lacks the column, examine the mapping from the API response. If it contains the column, inspect header selection and serialization. Use one row with a distinctive value so you can follow it through the same request. Verify the downloaded file after the fix.",
       purpose: 'Use this when an observed behavior is broken and the cause is uncertain. Build a repeatable failure, reduce the input, rank plausible causes and take a measurement that distinguishes them before applying a fix.',
       prompt: 'On my lab branch, entering retry shows a lesson note but hides a matching general note. Reproduce with one note in each group. Trace them from readPathNotes to the rendered list.',
       result: 'If both records leave the reader and both survive matching, inspect the grouping/rendering step. If the general note already disappears in the predicate, inspect how it handles the empty lesson target. The first boundary where the note disappears narrows the repair.',
@@ -165,6 +309,13 @@ export const pocockFieldGuide = [
       answer: 'A matching general note and matching lesson note appear together after typing, and reopening the panel still finds both. Capture the actual failing boundary before changing it.',
     }, {
       name: 'code-review',
+      outcome: "Review a diff along two independent lines of inquiry",
+      preparation: "Freeze the diff at its pre-implementation commit and attach the originating agreement. Read the code once for behavior the learner can observe and separately for repository conventions and design. Distinguish an actual failure, an untested possibility and a stylistic preference in the report. A finding should tell the author what would change if it were fixed.",
+      exhibitTitle: "Illustrative candidate diff",
+      exhibit: "+ const hits = notes.filter(matchesQuery)\n+ setVisibleNotes(hits)\n+ for (const note of notes) {\n+   if (!hits.includes(note)) removeSavedNote(note.id)\n+ }",
+      interpretation: "For a zero-hit query, every record enters the removal branch. Follow that consequence through reopening: the learner has lost notes that should merely be hidden. Cite the removal and give the sequence that exposes it. A second review might find duplicated key-building logic and explain its maintenance cost. Keep those findings distinct so fixing a naming or design concern cannot accidentally close the data-loss report.",
+      assignment: "A patch passes its matching tests but reverses the source array in place to display newest first. The spec promises that clearing restores original order. Draft a finding and the evidence that would close it.",
+      solution: "Use two notes with a known order. Capture the list, filter, clear, and compare the restored sequence. Cite the in-place reversal only if that is the operation mutating the source used for restoration. A fix can derive the display order from a copy. Close the finding when the failing UI sequence passes, even if a different implementation produced the fix.",
       purpose: 'Give the reviewer a fixed starting commit, the intended diff and the originating spec. Two review questions matter independently: does it meet the agreement, and does the code follow the repo’s standards?',
       prompt: 'Review ticket A from the pre-implementation commit. Check the spec against clearing, general notes and ordering. Separately inspect whether the patch duplicates the storage reader. Cite a changed line and an observable consequence for each finding.',
       result: 'Example spec finding: clearing fails to restore “indexes” because the patch discarded the source collection. Example standards finding: the component parses raw storage a second time. One issue can be fixed by deriving visible notes from the existing loaded collection.',
@@ -172,6 +323,13 @@ export const pocockFieldGuide = [
       answer: 'The originally failing sequence now restores all three notes, including after reopening. Link the fix and the check to the finding.',
     }, {
       name: 'pr',
+      outcome: "Give the reviewer evidence and a merge decision",
+      preparation: "Before drafting the PR, gather the base and head, one learner-visible before/after case, the checks actually run, and any release consequence the reviewer must weigh. A screenshot can prove that a filter exists. It cannot prove that a hidden note survives a reload. Choose an exhibit that makes the consequential claim inspectable.",
+      exhibitTitle: "Example PR excerpt",
+      exhibit: "Before: finding “retry” required opening three lesson groups.\nAfter: the same query reveals two saved notes in their original groups.\nVerified on desktop: clear, close Notes, reopen → all three originals.\nOutstanding: keyboard-open behavior on a phone.\nRevert effect: removes lookup UI; this candidate has no storage writes.",
+      interpretation: "Read the revert claim against the diff. If the branch also rewrites note keys, rolling back the UI might leave old builds unable to read the new records. The release decision changes even if the before/after screenshots look identical. Make the reversible and irreversible parts explicit and state the data needed to decide. Use /code-review first when the diff itself still has unresolved findings.",
+      assignment: "Draft the risk paragraph for a bookmark release that adds an optional display label and migrates every saved URL to a new format. The team has only tested the new build.",
+      solution: "Separate the optional display change from the persisted rewrite. Rolling back restores the old UI, but whether the old reader can consume migrated URLs is unknown. Ask for an old-reader trial on migrated fixtures, including same-title lessons from two paths. State which result would permit rollback and which would require a compatibility step.",
       purpose: 'Use this to communicate a completed diff to its reviewer. Pick the smallest exhibit that explains the change, include before-and-after evidence, and explain the practical consequence of merging or reverting.',
       prompt: 'Draft a PR body for ticket A from the actual branch diff and test output. Include one before/after example on a phone and the effect of a revert. Mark any untested platform.',
       result: 'Before: a learner opened several groups to find retry. After: the same two hits appear in their original groups. If the patch only changes display, a revert removes the input and preserves saved records. Confirm that last claim against the diff.',
@@ -182,6 +340,13 @@ export const pocockFieldGuide = [
   chapter('maintenance', 'Improve the repo and carry work forward', 'delivery', [
     {
       name: 'improve-codebase-architecture',
+      outcome: "Decide which architectural change earns its cost",
+      preparation: "Start from a change that was expensive or easy to get wrong. Find where the same knowledge appears in multiple callers. In the notes lab, record IDs, prefixes, serialization and missing lesson targets all affect storage and display. A survey should expose candidates and their tradeoffs before you agree to introduce a new module.",
+      exhibitTitle: "Example candidate from a survey",
+      exhibit: "Pressure: changing the note-key format touches reading, saving and removing.\nCandidate: a scoped note store owns the key layout and record format.\nLikely benefit: the panel asks for records without constructing keys.\nCost: save failure, legacy records and cross-tab refresh must still work.\nDecision pending: which future change becomes cheaper?",
+      interpretation: "Compare that candidate with extracting the panel header. A header extraction could improve readability but would leave key-format changes scattered. To evaluate the store, rehearse a realistic future edit, such as reading two key versions during migration. Count which callers still have to know about both. If the new wrapper exposes raw keys back to the panel, the survey has uncovered a weak boundary.",
+      assignment: "Two export-page components duplicate a two-line date formatter. Three separate callers also disagree about what counts as a completed export. Which candidate would you investigate first and what evidence could reverse your choice?",
+      solution: "Inspect the completion rule first because disagreement can affect actual customer status. Trace one job across the callers and see whether the definitions truly diverge. If they intentionally show different milestones, separate names may solve it. If repeated formatting has already caused consequential timezone errors, that evidence could raise its priority. Prioritize the observed cost of change.",
       purpose: 'Use this to survey a codebase for places where callers carry too much knowledge about their dependencies. The skill presents candidates in a visual report and discusses the candidate you pick. Supply a maintenance problem worth exploring.',
       prompt: 'Survey the notes area. PathNotes saves and removes storage keys while pathNotes.ts knows how to read and migrate them. Show the change cost and candidate boundaries before suggesting edits.',
       result: 'One candidate is a note store owning key construction, reads and writes. The report should show which callers would become simpler, what tests would become possible, and the cost of introducing that boundary.',
@@ -189,6 +354,13 @@ export const pocockFieldGuide = [
       answer: 'If callers remain equally coupled after the proposed extraction, the extra layer buys little. Ask for one realistic change that would become easier.',
     }, {
       name: 'codebase-design',
+      outcome: "Design the module from its caller’s job",
+      preparation: "Imagine asking the panel developer to add a second storage format. With a thin wrapper, the developer must still understand key prefixes, parsing, ordering and cleanup. With a deeper module, callers describe the note operation they need and the module owns the policy. Sketch two possible interfaces and walk a real change through each.",
+      exhibitTitle: "Two candidate interfaces",
+      exhibit: "A: readKey(key), writeKey(key, json), removeKey(key)\nB: notesFor(user, path).list(), .save(note), .remove(id)\nChange to rehearse: read legacy records alongside new records, return newest first.\nFailure to rehearse: a save throws while the learner’s draft is open.",
+      interpretation: "Interface B can contain legacy parsing and ordering if its list contract says what callers receive. It still owes the caller a usable failure signal so the panel can keep the draft. Test the design by writing the caller’s failure path. If it must reconstruct the storage key or parse the error string to decide what happened, the boundary is leaking. A smaller-looking API can still impose more work.",
+      assignment: "Design an interface for reading a learner’s next lesson across two progress formats. Name one decision the module should hide and one the UI should retain.",
+      solution: "A progress reader can accept the learner and path and return a checkpoint or an explicit absence. It owns decoding the two formats and resolving the valid saved lesson. The UI decides how to present a missing checkpoint. If the UI has to inspect a version tag on every returned record, migration knowledge is still in the caller.",
       purpose: 'Use this while designing one module. A deep module hides meaningful policy behind a small interface. Work from what callers need to accomplish and test whether the proposed boundary contains the difficult knowledge.',
       prompt: 'Compare exposing raw localStorage keys to offering list, save and remove operations scoped to one user and path. Walk a migration and a second browser tab through each design.',
       result: 'In the scoped design, the panel supplies a note and a target. The store can own key layout and legacy reads. The design must still explain how a storage event refreshes the panel and how a failed save preserves its draft.',
@@ -196,6 +368,13 @@ export const pocockFieldGuide = [
       answer: 'Only if it hides behavior the caller would otherwise repeat. If the caller still builds keys and serializes the record, most of the work remains outside.',
     }, {
       name: 'wizard',
+      outcome: "Turn a manual setup step into a verifiable checkpoint",
+      preparation: "List the steps a fresh contributor can run locally and circle the ones needing their own account or judgment. The useful wizard covers those manual boundaries. For the lab, a contributor selects a development project, identifies the public frontend settings requested by .env.example and verifies that sign-in returns to the local app.",
+      exhibitTitle: "Example wizard transcript",
+      exhibit: "Step 1: Select your development project and confirm its name.\nStep 2: Set the frontend values listed in .env.example in your local environment.\nStep 3: Open the local app, sign in with the test account, and verify you return to Atlas.\nIf sign-in returns elsewhere: recheck the configured callback before continuing.",
+      interpretation: "A wizard that prints “done” after someone enters a URL has verified typing. It has yet to verify the integration. Choose a visible result that would fail if the wrong project or callback were selected. On retry, retain choices already verified and repeat the first failed checkpoint. Keep configured credentials out of transcripts and sample output.",
+      assignment: "A contributor must choose a sandbox email project and send one test notification. Draft the manual checkpoint, the success observation and the retry behavior.",
+      solution: "Ask the operator to confirm the sandbox project and select a test recipient they control. Observe delivery of a uniquely identifiable test message. If the provider shows it accepted but the inbox is empty, inspect the test event before sending again. A useful wizard distinguishes setup failure from delivery delay and avoids repeating completed work.",
       purpose: 'Use this when setting up the exercise includes a manual step that only its operator can perform. It generates an interactive shell guide, useful for walking another developer through project-specific setup.',
       prompt: 'A new Atlas contributor has to choose their own development Supabase project. Draft a setup wizard for the manual dashboard steps, using .env.example as the field list. Explain how the contributor can verify sign-in locally.',
       result: 'The guide pauses for the operator to select their project, explains which publishable settings the frontend uses, then gives a local sign-in check. The contributed script can be reviewed without including the developer’s configured values.',
@@ -203,6 +382,13 @@ export const pocockFieldGuide = [
       answer: 'The agent can locate that file itself. A wizard earns its keep when a human has to interact with an external dashboard or supply an environment choice.',
     }, {
       name: 'retro',
+      outcome: "Turn one session failure into a better environment",
+      preparation: "Save the steps the agent actually took before memory turns the story into “we should test more”. In the Atlas lab, a green progress test was treated as evidence for search, then a mobile trial exposed an unreachable Clear button. Recover the decision point: which signal made the agent think it was safe to stop?",
+      exhibitTitle: "Illustrative session timeline",
+      exhibit: "10:12 — Matcher and progress checks pass.\n10:15 — Candidate called ready without opening the phone layout.\n10:30 — In the pilot the keyboard covers Clear.\n10:38 — Same action works with keyboard closed.\nQuestion: what evidence should a future session see before declaring this flow ready?",
+      interpretation: "A broad reminder to test mobile leaves the hard discovery to the next agent. A better change identifies the fixture, phone-width layout, open keyboard and required clear-and-restore observation. Give it an owner and a home near the feature’s checks. If the missing check already exists, making it discoverable may have more value than adding another test.",
+      assignment: "A fresh agent spends half a session finding which test proves quiz review links work. The test exists and passes. Recommend one change and a way to judge it in the next session.",
+      solution: "Add a short pointer from the relevant contributor instructions to the review-link test, including when to use it and the command to run it. Then give a fresh agent a related navigation change. Observe whether it finds the check and can explain what a failure means. Adding more test cases would address coverage rather than the observed discovery problem.",
       purpose: 'Use this after a real session to improve the environment the next agent inherits. Give it the failed attempts and the correction. Ask for improvements ranked by their effect on future work.',
       prompt: 'Review our notes-filter session. The agent ran progress tests twice and missed the panel bug. What was hard to discover? Suggest one change to the repository that would have shortened the feedback loop.',
       result: 'If a panel test already exists, point agents to its command near the feature. If none exists, suggest adding a focused behavioral check. A strong retro explains why the original green result was misleading and who benefits from the change.',
@@ -210,6 +396,13 @@ export const pocockFieldGuide = [
       answer: 'Give a fresh agent a nearby panel change. See whether it finds and runs a check that can actually fail on that behavior.',
     }, {
       name: 'writing-for-agents', productivity: true,
+      outcome: "Write a pointer that changes the next agent’s behavior",
+      preparation: "Picture a fresh agent asked to edit the Notes panel with only the repo to read. What fact would it otherwise have to rediscover? A durable instruction names a trigger, points to the source of truth and says what decision depends on it. Copying an implementation into an instruction gives the project two places that can drift.",
+      exhibitTitle: "Before and after a steering edit",
+      exhibit: "Before: “Be careful with notes. Run all the tests.”\nAfter: “When changing saved-note visibility, trace the panel’s save handler and the reader in src/data/pathNotes.ts. Check filter, clear and reopen with a general note and a lesson note.”\nControl task: editing a quiz title should require no note-storage investigation.",
+      interpretation: "Try the instruction against two tickets. On a storage change the pointer should let the agent find the read/write boundary quickly. On unrelated copy, it should impose little work. If a path moves, repair the pointer. If behavior changes, update the owning code and test instead of keeping a second implementation in prose. Ask a fresh reader to show what they would do differently after reading it.",
+      assignment: "Replace “Always check progress” with an instruction for someone changing quiz retries. Include the condition that triggers it, what to inspect and an observable check.",
+      solution: "For a change to retry recording, trace the attempt from quiz submission to the progress store and the Review page. Submit a failed attempt, retry, then reopen Review and inspect which questions remain. A navigation-only ticket can skip that trace. The instruction lets the next contributor discover current behavior even if the storage format evolves.",
       purpose: 'Use this to write steering documents future agents will act on. A helpful pointer says when to follow it and what the target owns. Keep facts with one authoritative document so the instructions remain maintainable.',
       prompt: 'Draft a short repo instruction for changes to saved notes. Point to the actual reader and panel, name the trigger, and explain the check a developer must choose for UI behavior.',
       result: 'Example: “When changing note storage or visibility, trace the write in src/components/PathNotes.tsx and the read in src/data/pathNotes.ts. Verify a save and reopen through the panel.” This helps a future agent find code without copying it into the instructions.',
@@ -217,6 +410,13 @@ export const pocockFieldGuide = [
       answer: 'Try a note-storage task and an unrelated quiz-copy task. The first should reach those files. The second should be able to proceed without them.',
     }, {
       name: 'handoff', productivity: true,
+      outcome: "Package the next decision for a fresh session",
+      preparation: "Start by naming the next job. An implementer needs a tested starting point and a ticket. A maintainer choosing product wording needs the unresolved question and examples. Choose which person you are handing work to before summarizing. Include enough history to explain the current constraints and enough pointers to verify them.",
+      exhibitTitle: "Example handoff to the next implementer",
+      exhibit: "Next task: add the zero-results recovery action in ticket B.\nStarting point: ticket A’s reviewed commit and its parent spec in the local tracker. Insert the actual references from your checkout.\nReproduce: create three notes; enter “zzz”; clear and reopen.\nOpen decision: confirm the wording with the maintainer.\nEvidence to return: all three notes visible after recovery.",
+      interpretation: "Read the handoff as someone who cannot ask you a follow-up. Can they locate the branch and ticket? Can they reproduce the state that needs work? “Filtering works” gives neither a starting point nor evidence. A dated handoff can point to durable decisions in the spec and glossary so tomorrow’s agent can find the latest agreement even if the handoff ages.",
+      assignment: "Shift the recipient from an implementer to a release reviewer. The desktop smoke check passed, and nobody has tried the phone keyboard. Write the first three lines of their handoff.",
+      solution: "Name the candidate build and the release decision due. Give the observed desktop sequence and the unchecked phone interaction. State the next trial: on a phone-width viewport with the keyboard open, filter and restore the full list. The reviewer needs the candidate, the decision rule and evidence. They can follow a linked ticket for implementation details.",
       purpose: 'Use this at a session boundary. Specify the next session’s job so the handoff includes the relevant decisions, artifact locations and outstanding work. The upstream skill puts the dated summary in a temporary file.',
       prompt: 'Prepare a handoff for someone implementing ticket B tomorrow. Include the spec and ticket locations, the commit for A, how to reproduce zero matches and the single open wording decision.',
       result: 'The next agent receives a file path. The document points to A’s actual commit and says “On the lab branch, enter zzz in a path containing three notes. Decide the clear-action wording with the maintainer.” It can check branch state before editing.',
@@ -224,6 +424,13 @@ export const pocockFieldGuide = [
       answer: 'It hides both scope and evidence. Say which ticket passed which check, and what still requires a decision.',
     }, {
       name: 'teach', productivity: true,
+      outcome: "Use yesterday’s mistake to choose today’s exercise",
+      preparation: "Bring a narrow capability and one piece of evidence about your current level. “Teach me engineering” gives a tutor few clues. “I can implement a feature, but my tickets always split by database, API and UI” points to a trainable decision. A persistent teaching workspace lets the next session pick up the specific error you made.",
+      exhibitTitle: "Example teaching record",
+      exhibit: "Goal: split work into demonstrable vertical tickets.\nAttempt: “create bookmarks table, add endpoint, build list”.\nObserved gap: no single ticket lets a learner reopen a lesson.\nNext trial: design one complete save-and-reopen slice; defer sorting.\nTransfer later: apply the same reasoning to CSV exports.",
+      interpretation: "Ask the tutor to wait for your first attempt. If it shows the model answer immediately, it loses the information needed to choose feedback. Once you can produce a useful bookmark slice, change the feature to export or retry. If you revert to layer-based tickets on that unfamiliar task, the next session should revisit what counts as a demonstrable result.",
+      assignment: "A developer can repeat the definition of a cache miss yet cannot predict which value a reader sees after a rename. Design the next teaching session and what the tutor should save afterward.",
+      solution: "Give one timed sequence with a reader paused before the cache fill. Ask for a prediction and reasoning. Move the pause across the writer’s commit and ask again. Record which operation the learner confused and which case they can now explain. A later session should test a fresh event order before advancing.",
       purpose: 'Use this to learn a technique over several sessions. Run it in a chosen teaching directory. It records your goal and learning progress there so later practice can build on what you found difficult.',
       prompt: 'Teach me to split Atlas features into vertical tickets. I can write React and SQL, but I keep organizing tickets by layer. Give me one exercise today and use my answer to plan the next.',
       result: 'First exercise: slice note search so a learner can find one general note. Tomorrow, the tutor can revisit why a standalone database ticket failed to deliver that outcome, then give a harder cross-device example.',
@@ -231,6 +438,13 @@ export const pocockFieldGuide = [
       answer: 'Try an unfamiliar feature such as lesson bookmarks. Write its first independently demonstrable ticket and explain what can wait.',
     }, {
       name: 'wait-what', productivity: true,
+      outcome: "Recover the missing mental step in an explanation",
+      preparation: "Use the skill at the sentence where you stopped following. Quote it and say what you already understand. “Explain everything more simply” can produce a shorter version with the same missing premise. Identifying the precise gap lets the agent choose a small example using the project’s own vocabulary.",
+      exhibitTitle: "Example before and after",
+      exhibit: "Original: “Derive the visible projection from the persisted collection.”\nKnown: I understand that a saved note survives reload.\nMissing: what happens to the third note when I type a search?\nRephrased: the array of saved notes still has three items; the panel draws two. Clearing the query draws from the same three again.",
+      interpretation: "Check the repair by making a prediction before reading more code. If you can say what clearing does but cannot say what reopening does, ask which copy lives in memory and which is read from storage. The goal is to reconnect the broken step to the rest of your mental model. A familiar analogy is useful only if it still predicts the behavior you care about.",
+      assignment: "An agent says “invalidate the cached copy after commit”. You understand the database write but cannot see why someone still sees the old title. Write a follow-up that forces a useful explanation.",
+      solution: "Ask it to name the value in the database, the cache and the running reader at each event. Give it a reader that fetched the old title before the rename and paused before filling the cache. A useful explanation lets you predict the last write and the next visitor’s result. Repeating a definition of invalidation would leave the reader’s local value unexplained.",
       purpose: 'Use this immediately after an explanation loses you. Identify the sentence that stopped making sense. The agent restates the missing context using simpler language and the repo’s own vocabulary.',
       prompt: '“Derive a projection at the persistence seam” lost me. Use the three saved notes from our lab to explain exactly what would change when I type retry.',
       result: '“Atlas keeps all three saved notes. While the field contains retry, it draws just the two matching notes. Clear the field and it draws all three again.” You can now predict what reopening the panel should show.',

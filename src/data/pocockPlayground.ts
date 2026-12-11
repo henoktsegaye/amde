@@ -3,7 +3,7 @@ import type { Node } from './content'
 type Decision = { action: string; feedback: string; advances?: true }
 type Stage = {
   id: string; title: string; phase: string; skill: string; brief: string; evidence: string
-  prompt: string; question: string; options: Decision[]; artifact: string; output: string
+  prompt: string; assignment: string; question: string; options: Decision[]; artifact: string; output: string
   exercise?: 'prototype' | 'tests' | 'release'
 }
 
@@ -13,6 +13,7 @@ export const stages: Stage[] = [
     id: 'brief', title: 'Frame the idea', phase: 'Discovery', skill: 'ask-matt',
     brief: 'You maintain Atlas. A learner asks for “AI search for my notes”. You have the existing repo, a learner to interview, and several sessions to ship a change.',
     evidence: 'Support message · “I wrote something about retries last week. I clicked through three lessons and still couldn’t find it.”',
+    assignment: 'Write a one-sentence brief that names what the learner remembers and what they want to retrieve.',
     prompt: 'I have the Atlas repo and one support message. Which skill would help me understand the retrieval problem, and what evidence would justify implementing a search feature?',
     question: 'What should the first deliverable establish?',
     options: [
@@ -23,7 +24,8 @@ export const stages: Stage[] = [
   }, {
     id: 'inspect', title: 'Locate the change in Atlas', phase: 'Discovery', skill: 'setup-matt-pocock-skills',
     brief: 'Configure a practice checkout. Use local Markdown tickets and inspect how Atlas already saves, loads and groups notes.',
-    evidence: 'Repo baseline e9a75a9\nsrc/components/PathNotes.tsx → save, refresh, byLesson\nsrc/data/pathNotes.ts → pathNotesPrefix, readPathNotes\nsrc/lib/Progress.ts → lesson and quiz activity',
+    evidence: 'Repo baseline 0da6b8f\nsrc/components/PathNotes.tsx → save, refresh, byLesson\nsrc/data/pathNotes.ts → pathNotesPrefix, readPathNotes\nsrc/lib/Progress.ts → lesson and quiz activity',
+    assignment: 'Trace one note from its storage key to its group. Cite the two files that support your trace.',
     prompt: 'Set up Matt’s skills for this repo using local issues. Then trace a note from the save handler to the open Notes panel. Show which code establishes the current user and path before grouping.',
     question: 'Which observation narrows the implementation?',
     options: [
@@ -35,6 +37,7 @@ export const stages: Stage[] = [
     id: 'interview', title: 'Interview the learner', phase: 'Discovery', skill: 'grill-with-docs',
     brief: 'Bring the code trace into the interview. “General note” sounds global, but the repo scopes it to one path. Settle the boundary before promising what a search will find.',
     evidence: 'Learner · “I remember the word retry in the body. I knew it was in Backend Engineering. Sometimes I save a note without picking a lesson.”',
+    assignment: 'Write a pair of notes that would distinguish matching the body from matching the lesson title. Predict which should appear.',
     prompt: 'Using the trace, interview me about search scope, blank input, general notes and lesson titles. Record only decisions we agree on. Give me a counterexample for each ambiguous term.',
     question: 'Which follow-up would change the acceptance criteria?',
     options: [
@@ -46,6 +49,7 @@ export const stages: Stage[] = [
     id: 'evidence', title: 'Choose the evidence', phase: 'Discovery', skill: 'research',
     brief: 'A reviewer raises multilingual matching. Decide which question needs an external source and which belongs to the learner.',
     evidence: 'Fixture · “café” can contain one accented code point or an e followed by a combining accent. The ticket currently promises matching the literal body text after case conversion.',
+    assignment: 'Write one question the repo can answer and one that needs external evidence. Say which decision each answer would change.',
     prompt: 'Investigate composed and decomposed strings using official JavaScript documentation. Save a cited note and a runnable example. Distinguish what normalization does from the product choice about accent-free lookup.',
     question: 'What should the team conclude from the research?',
     options: [
@@ -57,6 +61,7 @@ export const stages: Stage[] = [
     id: 'prototype', title: 'Try the interaction', phase: 'Design', skill: 'prototype', exercise: 'prototype',
     brief: 'Try the notes fixture below before writing a spec. Search for retry, inspect the groups, then clear the field. The sample includes a note from another path.',
     evidence: 'Prototype question · Can someone retrieve both matching notes and then return to their original context?',
+    assignment: 'Record the query you tried, which groups stayed visible, and what clearing restored. Name one behavior this prototype cannot verify.',
     prompt: 'In a throwaway prototype, let me search four fixture notes from two paths. Keep the active path fixed. Show the matching groups, an empty state and what clearing does. Return observations to the planning session with /handoff.',
     question: 'What evidence can travel back from this prototype?',
     options: [
@@ -68,6 +73,7 @@ export const stages: Stage[] = [
     id: 'spec', title: 'Write an executable specification', phase: 'Plan', skill: 'to-spec',
     brief: 'Another implementation session will only have the spec. Give it a fixture, action, expected result and an explicit scope boundary.',
     evidence: 'Inputs agreed so far · current path only · include general notes · trim query · case-insensitive substring · preserve grouping and stored data.',
+    assignment: 'Write the fixture, action and expected outcome for a zero-match search followed by reopening the panel.',
     prompt: 'Synthesize our interview and prototype into a local spec. Test through the Notes panel. Include mixed case, whitespace, no matches, clear, reopen and a note belonging to a second path.',
     question: 'Which criterion would reveal a destructive filter?',
     options: [
@@ -79,6 +85,7 @@ export const stages: Stage[] = [
     id: 'tickets', title: 'Split the first shippable slice', phase: 'Plan', skill: 'to-tickets',
     brief: 'Two fresh sessions will build this feature. Every ticket needs something a reviewer can demonstrate and a clear dependency on earlier work.',
     evidence: 'Proposed work · filter the list · clear the query · explain zero matches · add a clear action in the empty state.',
+    assignment: 'Write a first ticket that a reviewer can demonstrate. Name the second ticket and its dependency.',
     prompt: 'Split the local spec into vertical tickets. Name the test seam, demo and blockers. Identify which session can start with just its ticket and the spec.',
     question: 'Which ticket can ship first?',
     options: [
@@ -88,8 +95,9 @@ export const stages: Stage[] = [
     artifact: 'Ticket graph', output: 'A · Filter and clear notes through the panel. No blockers. B · Explain zero results and clear from the empty state. Blocked by A. Run /implement per ticket, or use /implement-spec to coordinate the whole graph.',
   }, {
     id: 'build', title: 'Make the behavioral tests pass', phase: 'Build', skill: 'tdd', exercise: 'tests',
-    brief: 'Start /implement with ticket A, then work test-first. In this sandbox choose a candidate matcher and run the fixture suite. Inspect a failing candidate before getting it green.',
+    brief: 'Start /implement with ticket A, then work test-first. Run the starter against the fixtures. Inspect the differences, edit the JavaScript, and rerun the tests to verify your own implementation.',
     evidence: 'Red case · a body containing “Retry” should match “ RETRY ”. A note in another path must stay hidden even when its body matches.',
+    assignment: 'Record one failing input and the smallest change that made it pass. Name the panel-level check you still owe.',
     prompt: 'Implement ticket A using /tdd. Start with a failing assertion at the Notes panel. Make one behavior pass, rerun the focused cases, then check clearing and reopening against real storage.',
     question: 'What must still be tested after the matcher is green?',
     options: [
@@ -101,6 +109,7 @@ export const stages: Stage[] = [
     id: 'review', title: 'Review the actual change', phase: 'Build', skill: 'code-review',
     brief: 'A proposed patch renders the correct results on the first search. Compare it to the spec before accepting the demonstration.',
     evidence: 'Candidate diff (simplified)\n+ const hits = notes.filter(matchesQuery)\n+ setNotes(hits)\n+ for (const note of notes) {\n+   if (!hits.includes(note)) removeSavedNote(note.id)\n+ }',
+    assignment: 'Write a review finding with the triggering input, the storage write and its visible consequence after reopening.',
     prompt: 'Review the branch against the fixed baseline and ticket A. Explain the consequence of each changed storage write. Give the smallest manual sequence that exposes any data loss.',
     question: 'What review finding blocks the merge?',
     options: [
@@ -112,6 +121,7 @@ export const stages: Stage[] = [
     id: 'preview', title: 'Prepare the release candidate', phase: 'Release', skill: 'pr',
     brief: 'Write the PR another engineer can use to make a release decision. The branch build passes and desktop has been exercised. Phone behavior is still an open question.',
     evidence: 'Candidate A · build passed · panel reopen passed on desktop · risk: mobile keyboard covers the clear action · previous version available for rollback.',
+    assignment: 'Draft the release note. Include one tested flow, one untested device case and the rule for stopping the pilot.',
     prompt: 'Draft a PR from the actual diff and evidence. Include before/after behavior, the untested device case and rollback impact. Prepare a preview smoke check on a phone-width screen with the keyboard open.',
     question: 'Which release note gives the operator enough information?',
     options: [
@@ -123,6 +133,7 @@ export const stages: Stage[] = [
     id: 'rollout', title: 'Operate the production rollout', phase: 'Release', skill: 'diagnosing-bugs', exercise: 'release',
     brief: 'You are the release operator in a simulation. Promote to a small cohort, read the measurements, recover the service and verify a corrected build. The release controls model the team’s deployment process.',
     evidence: 'Canary policy · failed lookup rate ≤ 2% · zero lost notes · expand only after the sample window completes. All traffic, builds and metrics in this exercise are simulated.',
+    assignment: 'Record the numerator and denominator for each candidate, the decision you took and the observation that justified retrying.',
     prompt: 'The mobile canary regressed. Use /diagnosing-bugs to reproduce the failure with the keyboard open. Compare the old and new builds, isolate the first broken interaction and add a focused regression check.',
     question: 'What belongs in the production release record?',
     options: [
@@ -134,6 +145,7 @@ export const stages: Stage[] = [
     id: 'retro', title: 'Close the loop', phase: 'Operate', skill: 'retro',
     brief: 'Production is healthy. Make the next release easier for a fresh agent. Choose an improvement that would have caught the failure you actually saw.',
     evidence: 'Incident timeline · desktop passed · a real mobile interaction failed · the canary caught it · the existing build command never opened a keyboard.',
+    assignment: 'Write a handoff that lets the next reviewer reproduce the missed mobile case and decide whether a future build can expand.',
     prompt: 'Review the release session. Recommend one durable change to the agent’s environment, identify its owner and explain how the next contributor can verify the improvement. Prepare a concise /handoff.',
     question: 'Which follow-up addresses the missed signal?',
     options: [
@@ -146,7 +158,7 @@ export const stages: Stage[] = [
 
 export const playgroundLessonId = (id: string) => 'pocock-play-' + id
 export const playgroundTopic: Node = {
-  id: 'playground', title: 'Playground · Idea to production', prereqs: ['workflow'],
+  id: 'playground', title: 'Playground · Idea to production', prereqs: ['repo-lab'],
   sections: [{
     id: 'idea-to-production', title: 'Ship an Atlas feature',
     lessons: stages.map(stage => ({

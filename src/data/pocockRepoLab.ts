@@ -1,18 +1,18 @@
 import type { Node } from './content'
 
-const atlas = 'https://github.com/henoktsegaye/amde/blob/e9a75a9f97b7576e96a43214eb744af9a3768e83'
+const atlas = 'https://github.com/henoktsegaye/amde/blob/0da6b8f16c7d24a11dc076c22eef38ee13b43089'
 
 export const pocockRepoLab: Node = {
-  id: 'repo-lab', title: 'Start here · Work in a real repo', prereqs: [],
+  id: 'repo-lab', title: 'Build a notes filter in the Atlas repo', prereqs: ['workflow'],
   sections: [{
-    id: 'pocock-notes-lab', title: 'Field guide · Build a notes filter in Atlas',
+    id: 'pocock-notes-lab', title: 'From a saved note to a reviewed change',
     lessons: [{
       id: 'pocock-open-the-repo', title: 'Open Atlas and trace a saved note', minutes: 8,
       screens: [{
         id: 'workbench', title: 'Set up a practice checkout',
         blocks: [
           { type: 'text', body: 'A learner remembers writing “retry” during a course but forgets which lesson it was in. Your job is to help them retrieve that note. The course uses a real version of Atlas where notes already exist and the panel has no search box. The proposed filter, conversations and expected results below are a worked exercise. You can implement it in your own checkout.' },
-          { type: 'code', lang: 'shell', body: 'git clone https://github.com/henoktsegaye/amde.git atlas-notes-lab\ncd atlas-notes-lab\ngit switch -c lab/find-a-note e9a75a9\nnpm ci\nnpm run test:progress' },
+          { type: 'code', lang: 'shell', body: 'git clone https://github.com/henoktsegaye/amde.git atlas-notes-lab\ncd atlas-notes-lab\ngit switch -c lab/find-a-note 0da6b8f\nnpm ci\nnpm run test:progress' },
           { type: 'text', body: 'Use a new checkout so you can follow the same baseline even after Atlas changes. The progress tests exercise existing sync behavior. To try the UI, configure .env from .env.example with your development Supabase project, run npm run dev, open the URL Vite prints and sign in with a test account. Reading the code and practicing the interview require no account.' },
           { type: 'reading-link', title: 'Open the baseline Atlas checkout on GitHub', href: atlas.replace('/blob/', '/tree/') },
         ],
@@ -34,7 +34,7 @@ export const pocockRepoLab: Node = {
         blocks: [
           { type: 'code', lang: 'shell', body: "rg -n 'readPathNotes|pathNotesPrefix|byLesson|function save' src/components/PathNotes.tsx src/data/pathNotes.ts" },
           { type: 'example', title: 'Give the agent this first task', body: '“Trace one save and one reopen through PathNotes. Name the writer, the reader, and the last place all notes for this path are together before grouping. Cite the files. Leave the code alone while we decide what to build.”' },
-          { type: 'text', body: 'Check the trace yourself. save writes one record to localStorage. refresh reads records with a prefix for the current user and path. readPathNotes returns newest first. PathNotes then groups the records by lessonHref. An empty lessonHref puts a note under General path notes. This is enough to try a display-only filter without touching the database or the progress queue.' },
+          { type: 'check', prompt: 'Before opening the trace, name the writer, the reader and the earliest point where a filter could see both general and lesson notes.', answer: 'The save handler writes one record to localStorage. refresh reads records with a prefix for the current user and path. readPathNotes returns newest first. PathNotes then groups the records by lessonHref. An empty lessonHref puts a note under General path notes. This is enough to try a display-only filter without touching the database or the progress queue.' },
           { type: 'reading-link', title: 'Inspect the panel, save handler and grouping loop', href: atlas + '/src/components/PathNotes.tsx' },
           { type: 'reading-link', title: 'Inspect the note record, storage prefix and sort order', href: atlas + '/src/data/pathNotes.ts' },
         ],
@@ -82,7 +82,7 @@ export const pocockRepoLab: Node = {
             { title: 'Green', body: 'One possible implementation keeps the query in panel state, normalizes it once and filters the loaded notes before grouping. Clearing the input displays the original list. Verify both matching groups and the absence of “indexes”.' },
             { title: 'Refactor and rerun', body: 'With the behavior passing, simplify duplicate matching logic if it exists. Repeat the panel check and run the existing tests and build. Atlas’s progress suite alone cannot exercise typing into the Notes panel.' },
           ] },
-          { type: 'code', lang: 'shell', body: 'npm run test:progress\nnpm run build\ngit diff --stat e9a75a9' },
+          { type: 'code', lang: 'shell', body: 'npm run test:progress\nnpm run build\ngit diff --stat 0da6b8f' },
         ],
       }, {
         id: 'review-evidence', title: 'Find a change that looks correct but loses data',
@@ -94,8 +94,10 @@ export const pocockRepoLab: Node = {
         ],
       }],
     }],
-    quiz: { id: 'pocock-notes-lab-quiz', questions: [
+    quiz: { id: 'pocock-notes-lab-quiz', version: 2, questions: [
       { id: 'pocock-lab-scope', type: 'mc', prompt: 'Where can Atlas apply a current-path notes filter while keeping the stored notes intact?', options: ['Overwrite the saved records with the matches', 'Filter the loaded notes before grouping them for display', 'Remove nonmatches from the progress queue'], answer: 1, explanation: 'The reader has already scoped the collection to the user and path. A derived list changes what appears in the panel and preserves the original records.', review: { lessonId: 'pocock-open-the-repo', screenId: 'trace-the-code', title: 'Trace a saved note' } },
+      { id: 'lab-question', type: 'mc', prompt: 'A note says “backoff” under a lesson called “Retry”. Who can settle whether typing retry should find it?', options: ['The storage reader can determine what the learner wants', 'An interview can settle the fields that count as a match', 'A browser compatibility table defines what search means'], answer: 1, explanation: 'The code shows which fields exist. The interview establishes whether the learner expects a title match to count.', review: { lessonId: 'pocock-plan-notes', screenId: 'interview', title: 'Settle a search boundary' } },
+      { id: 'lab-failure', type: 'mc', prompt: 'Your first test fails while signing in, before it reaches Notes. What does this establish about the proposed filter?', options: ['The filter fails its first behavioral test', 'Authentication belongs in the filter ticket', 'The fixture must reach Notes before it can test the filter'], answer: 2, explanation: 'A useful red test reaches the intended behavior and fails there. Repair the setup and observe the missing filter first.', review: { lessonId: 'pocock-deliver-notes', screenId: 'test-one-slice', title: 'Read the first failure' } },
       { id: 'pocock-lab-evidence', type: 'mc', prompt: 'Two matching notes appear after filtering. Which check would catch accidental data loss?', options: ['Count the visible groups again', 'Run only the progress sync suite', 'Clear the filter and reopen Notes to verify all three original notes'], answer: 2, explanation: 'The initial match count can be correct even if the implementation discarded a record. Reopening checks persistence as well as the displayed result.', review: { lessonId: 'pocock-deliver-notes', screenId: 'review-evidence', title: 'Review the evidence' } },
     ] },
   }],

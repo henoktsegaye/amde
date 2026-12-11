@@ -1,0 +1,24 @@
+<!doctype html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'none'">
+<script>
+  // The frame has an opaque origin. Only the disposable worker runs the learner's program.
+  addEventListener('message', function start(event) {
+    if (event.source !== parent || !event.ports[0]) return
+    removeEventListener('message', start)
+    const port = event.ports[0]
+    const { program, inputs } = event.data
+    const url = URL.createObjectURL(new Blob([program], { type: 'text/javascript' }))
+    const worker = new Worker(url)
+    const timeout = setTimeout(() => finish({ error: 'Execution timed out. Check your loops and run again.' }), 2000)
+    function finish(result) {
+      worker.terminate()
+      URL.revokeObjectURL(url)
+      clearTimeout(timeout)
+      port.postMessage(result)
+      port.close()
+    }
+    worker.onmessage = event => finish(event.data)
+    worker.onerror = event => finish({ error: event.message || 'The program could not run. Check the JavaScript syntax.' })
+    worker.postMessage(inputs)
+  })
+</script>

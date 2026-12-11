@@ -25,3 +25,5 @@
 .pocock-play .play-artifact { background: #f4f2fb; }
 .pocock-play .play-artifact a { display: inline-block; margin-top: .6rem; }
 .pocock-play h3 { margin-top: .8rem; }
+
+.pocock-play button.exercise-run { background: #51439b; color: white; }

@@ -3,25 +3,18 @@ import { Link } from 'react-router-dom'
 import { useProgress } from '../context/ProgressContext'
 import { stages, playgroundBase, playgroundLessonId } from '../data/pocockPlayground'
 import { pocockFieldGuide } from '../data/pocockFieldGuide'
+import { useAuthUser } from '../context/AuthContext'
+import { pocockPath } from '../data/agentSkills'
+import { pathNotesPrefix, readPathNotes, type PathNote } from '../data/pathNotes'
+import { PathNotes } from './PathNotes'
+import { CodeExercise } from './CodeExercise'
+import { practiceNotes as fixtures } from '../data/codeExercises'
 import './PocockPlayground.css'
-
-const fixtures = [
-  { path: 'Backend', group: 'General', body: 'Retry later' },
-  { path: 'Backend', group: 'Delivery', body: 'Set a retry budget' },
-  { path: 'Backend', group: 'Databases', body: 'Compare indexes' },
-  { path: 'AI', group: 'General', body: 'Retry model requests' },
-]
-
-const matchers = [
-  { label: 'Compare the original strings', code: 'note.path === path && note.body.includes(query)', match: (note: typeof fixtures[number], query: string) => note.path === 'Backend' && note.body.includes(query) },
-  { label: 'Normalize across all paths', code: 'note.body.toLowerCase().includes(query.trim().toLowerCase())', match: (note: typeof fixtures[number], query: string) => note.body.toLowerCase().includes(query.trim().toLowerCase()) },
-  { label: 'Scope to the path, then normalize', code: 'note.path === path && note.body.toLowerCase().includes(query.trim().toLowerCase())', match: (note: typeof fixtures[number], query: string) => note.path === 'Backend' && note.body.toLowerCase().includes(query.trim().toLowerCase()) },
-]
 
 function NotesPrototype({ onReady }: { onReady: () => void }) {
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(false)
-  const visible = fixtures.filter(note => matchers[2].match(note, query))
+  const visible = fixtures.filter(note => note.path === 'Backend' && note.body.toLowerCase().includes(query.trim().toLowerCase()))
   function change(value: string) {
     setQuery(value)
     if (value.trim().toLowerCase() === 'retry') setFound(true)
@@ -33,39 +26,6 @@ function NotesPrototype({ onReady }: { onReady: () => void }) {
     <p role="status">{visible.length} matching notes</p>
     <ul>{visible.map(note => <li key={note.body}><strong>{note.group}</strong> · {note.body}</li>)}</ul>
     {found && query && <p>Now clear the search to check that all three notes return.</p>}
-  </fieldset>
-}
-
-const cases = [
-  { title: 'Mixed case and whitespace', query: ' RETRY ', expected: ['Retry later', 'Set a retry budget'] },
-  { title: 'Other paths excluded', query: 'model', expected: [] },
-  { title: 'No matching text', query: 'zzz', expected: [] },
-  { title: 'Clear restores original order', query: '', expected: fixtures.slice(0, 3).map(note => note.body) },
-]
-
-function MatcherBench({ onReady }: { onReady: () => void }) {
-  const [candidate, setCandidate] = useState(0)
-  const [run, setRun] = useState<number | null>(null)
-  const [seenRed, setSeenRed] = useState(false)
-  const check = (idx: number) => cases.map(test => {
-    const actual = fixtures.filter(note => matchers[idx].match(note, test.query)).map(note => note.body)
-    return { ...test, actual, passed: JSON.stringify(actual) === JSON.stringify(test.expected) }
-  })
-  function execute() {
-    setRun(candidate)
-    if (check(candidate).some(test => !test.passed)) setSeenRed(true)
-    else if (seenRed) onReady()
-  }
-  return <fieldset><legend>Behavioral test bench</legend>
-    <label>Candidate implementation<select value={candidate} onChange={event => { setCandidate(Number(event.target.value)); setRun(null) }}>
-      {matchers.map((matcher, index) => <option key={matcher.label} value={index}>{matcher.label}</option>)}
-    </select></label>
-    <pre>{matchers[candidate].code}</pre>
-    <button type="button" onClick={execute}>Run four tests</button>
-    {run !== null && <div aria-live="polite"><ul>{check(run).map(test => <li key={test.title}><strong>{test.passed ? 'Pass' : 'Fail'}</strong> · {test.title}
-      {!test.passed && <p>Expected {test.expected.join(', ') || 'no notes'}. Received {test.actual.join(', ') || 'no notes'}.</p>}</li>)}</ul>
-      {!seenRed && <p>Try a failing candidate, inspect the difference, then rerun the passing design.</p>}
-    </div>}
   </fieldset>
 }
 
@@ -96,6 +56,12 @@ function ReleaseConsole({ onReady }: { onReady: () => void }) {
 }
 
 export default function PocockPlayground({ id }: { id: string }) {
+  const user = useAuthUser()
+  const prefix = pathNotesPrefix(user?.id ?? 'guest', pocockPath.id)
+  return <Workshop key={prefix + id} id={id} prefix={prefix} />
+}
+
+function Workshop({ id, prefix }: { id: string; prefix: string }) {
   const progress = useProgress()
   const index = stages.findIndex(stage => playgroundLessonId(stage.id) === id)
   const stage = stages[index]
@@ -110,8 +76,29 @@ export default function PocockPlayground({ id }: { id: string }) {
   const next = stages[index + 1] ?? stages.find(item => !complete(item.id))
   const chosen = answer === null ? undefined : stage.options[answer]
   const fieldGuide = pocockFieldGuide.find(node => node.sections.some(section => section.title === '/' + stage.skill))
-  const journal = finished.map(item => '## ' + item.artifact + '\n\n' + item.output).join('\n\n')
+  const [notes, setNotes] = useState<PathNote[]>([])
+  const [journalError, setJournalError] = useState('')
+  function loadNotes() {
+    try {
+      const saved = readPathNotes(prefix)
+      setNotes(saved)
+      setJournalError('')
+      return saved
+    } catch {
+      setJournalError('Could not read the notes saved in this browser. Reopen the journal to retry.')
+    }
+  }
+  function forStage(saved: PathNote[], stageId: string) {
+    const href = playgroundBase + '/' + playgroundLessonId(stageId)
+    return saved.filter(note => note.lessonHref === href)
+  }
   function download() {
+    const saved = loadNotes()
+    if (!saved) return
+    const journal = finished.map(item => {
+      const own = forStage(saved, item.id).map(note => note.text).join('\n\n')
+      return '## ' + item.artifact + (own ? '\n\nMy notes\n\n' + own : '') + '\n\nWorked example\n\n' + item.output
+    }).join('\n\n')
     const url = URL.createObjectURL(new Blob(['# Atlas notes filter · Simulated release journal\n\n' + journal], { type: 'text/markdown' }))
     const link = document.createElement('a')
     link.href = url
@@ -119,7 +106,7 @@ export default function PocockPlayground({ id }: { id: string }) {
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  return <article className="pocock-play">
+  return <><article className="pocock-play">
     <Link to="/matt-pocock-skills?topic=playground">← Matt Pocock’s Engineering Skills</Link>
     <header><p>Idea to production · {stage.phase}</p><h1>{stage.title}</h1>
       <p>Stage {index + 1} of {stages.length}</p>
@@ -129,6 +116,7 @@ export default function PocockPlayground({ id }: { id: string }) {
       aria-label={item.title + (complete(item.id) ? ', complete' : '')} title={item.title}>
       {complete(item.id) ? '✓' : i + 1}</Link>)}</nav>
     <p>{stage.brief}</p>
+    {(stage.id === 'brief' || stage.id === 'prototype') && <Link to="/matt-pocock-skills/practice/pocock-simulation/pocock-workflow-simulator">Try the branching notes project →</Link>}
     <pre className="play-evidence">{stage.evidence}</pre>
     <details><summary>Use /{stage.skill} in your repo</summary>
       <label>Prompt to adapt<textarea value={prompt} rows={4} onChange={event => setPrompt(event.target.value)} /></label>
@@ -139,23 +127,29 @@ export default function PocockPlayground({ id }: { id: string }) {
       {fieldGuide && <p><Link to={'/matt-pocock-skills/' + fieldGuide.id + '/pocock-' + stage.skill + '-guide/pocock-' + stage.skill}>Read the /{stage.skill} example</Link></p>}
     </details>
     {stage.exercise === 'prototype' && <NotesPrototype onReady={() => setLabReady(true)} />}
-    {stage.exercise === 'tests' && <MatcherBench onReady={() => setLabReady(true)} />}
+    {stage.exercise === 'tests' && <CodeExercise id="search" onResult={setLabReady} />}
     {stage.exercise === 'release' && <ReleaseConsole onReady={() => setLabReady(true)} />}
+    <section><h2>Your {stage.artifact.toLowerCase()}</h2><p>{stage.assignment} Save your answer in Notes under this stage to include it in your release journal.</p></section>
     <fieldset><legend>{stage.question}</legend>
       {stage.options.map((option, i) => <button type="button" key={option.action} aria-pressed={answer === i} onClick={() => setAnswer(i)}>{option.action}</button>)}
       {chosen && <p role="status">{chosen.feedback}</p>}
     </fieldset>
     {chosen?.advances && !done && <div>
-      {stage.exercise && !labReady && <p>Complete the exercise above to record this stage.</p>}
-      <button className="play-primary" type="button" disabled={!!stage.exercise && !labReady} onClick={() => progress.markLessonRead(id, 4)}>Record {stage.artifact.toLowerCase()}</button>
+      {stage.exercise && !labReady && <p>Complete the exercise above to compare your result.</p>}
+      <button className="play-primary" type="button" disabled={!!stage.exercise && !labReady} onClick={() => progress.markLessonRead(id, 4)}>Complete stage and compare</button>
     </div>}
-    {done && <section className="play-artifact"><h2>{stage.artifact}</h2><p>{stage.output}</p>
+    {done && <section className="play-artifact"><h2>Worked example · {stage.artifact}</h2><p>{stage.output}</p>
+      {!next && <Link to="/matt-pocock-skills/practice/pocock-bookmark-capstone/pocock-ship-bookmarks">Try the independent bookmark project →</Link>}
       {next && <Link to={playgroundBase + '/' + playgroundLessonId(next.id)}>Continue · {next.title} →</Link>}
     </section>}
-    <section><button type="button" aria-expanded={showJournal} onClick={() => setShowJournal(!showJournal)}>Release journal · {finished.length}/{stages.length} records</button>
-      {showJournal && <div>{finished.length ? <><p>Your completed stages form this simulated release record.</p>
+    <section><button type="button" aria-expanded={showJournal} onClick={() => { if (!showJournal) loadNotes(); setShowJournal(!showJournal) }}>Release journal · {finished.length}/{stages.length} records</button>
+      {showJournal && <div>{finished.length ? <><p>The journal pairs your saved stage notes with the worked examples. Reopen it to refresh your notes.</p>
         <button type="button" onClick={download}>Download journal (.md)</button>
-        {finished.map(item => <section key={item.id}><h3>{item.artifact}</h3><p>{item.output}</p></section>)}</> : <p>Complete a stage to add its first record.</p>}</div>}
+        {finished.map(item => <section key={item.id}><h3>{item.artifact}</h3>
+          {forStage(notes, item.id).map(note => <p key={note.id}><strong>My note</strong> · {note.text}</p>)}
+          <details><summary>Worked example</summary><p>{item.output}</p></details>
+        </section>)}</> : <p>Complete a stage to add its first record.</p>}</div>}
     </section>
-  </article>
+    {journalError && <p role="alert">{journalError}</p>}
+  </article><PathNotes subject={pocockPath} currentLesson={playgroundBase + '/' + id} /></>
 }
