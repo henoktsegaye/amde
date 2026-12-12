@@ -1,3 +1,5 @@
+import { Link, useLocation } from 'react-router-dom'
+import { FlaskConical } from 'lucide-react'
 import type { Block } from '../data/content'
 import { CodeExercise } from './CodeExercise'
 import { PocockSimulator } from './PocockSimulator'
@@ -7,7 +9,8 @@ import { LessonWalkthrough } from './LessonWalkthrough'
 
 const accent = '#6A5AE0'
 
-export function BlockRenderer({ block }: { block: Block }) {
+export function BlockRenderer({ block, screenId }: { block: Block; screenId?: string }) {
+  const { pathname, search } = useLocation()
   switch (block.type) {
     case 'code-exercise':
       return <CodeExercise id={block.id} />
@@ -27,6 +30,15 @@ export function BlockRenderer({ block }: { block: Block }) {
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{block.prompt}</summary>
           <BlockRenderer block={{ type: 'text', body: block.answer }} />
         </details>
+      )
+
+    case 'simulation':
+      return (
+        <Link to={'/labs/' + block.id} state={{ lesson: pathname + search + (screenId ? '#' + screenId : '') }}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, background: '#F5F3FF', borderRadius: 12, color: '#5543BC', fontWeight: 600 }}>
+          <FlaskConical size={20} style={{ flexShrink: 0 }} aria-hidden="true" />
+          {block.title}
+        </Link>
       )
 
     case 'reading-link':

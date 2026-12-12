@@ -28,7 +28,7 @@ function requestTour(config) {
     const [name,color] = users[index]
     const btn = document.createElement('button')
     btn.innerHTML = `<svg width="42" height="46" viewBox="-25 -18 50 56" aria-hidden="true"><use href="#person" color="${color}"/></svg><span><b>${name}</b><small>Send ↗</small></span>`
-    btn.setAttribute('aria-label','Send request from '+name)
+    btn.setAttribute('aria-label',(config.verb ?? 'Send request')+' from '+name)
     btn.onclick = () => sendFrom(index)
     senders.append(btn)
     renderServers()
@@ -125,7 +125,7 @@ function requestTour(config) {
       $('#tourQ p').textContent = answer
       status(title,paused ? 'Paused. Step through the decision or resume the animation.' : 'Inside the '+config.name+'. Pause to read or continue to the next step.')
     } else {
-      status(title,n===0 ? 'Sending GET /reports/17 to the '+config.name+'…' : n===1 ? 'The '+config.name+' received the request.' : trip.forward ?? 'Forwarding the request to Server '+trip.server+'…')
+      status(title,n===0 ? (trip.incoming ?? 'Sending GET /reports/17 to the '+config.name+'…') : n===1 ? 'The '+config.name+' received the request.' : trip.forward ?? 'Forwarding the request to Server '+trip.server+'…')
     }
     paintTrip()
   }
@@ -140,7 +140,7 @@ function requestTour(config) {
     const routeIndex = trip.returning ? trip.index : senders.childElementCount+trip.dest
     pathNodes[trip.index].classList.toggle('blocked',Boolean(phase>=4 && trip.returning))
     parcel.classList.toggle('blocked',Boolean(phase===5 && trip.returning))
-    parcel.textContent = phase===5 && trip.returning ? '429' : '#'+trip.id
+    parcel.textContent = phase===5 && trip.returning ? (trip.returnLabel ?? '429') : '#'+trip.id
     pathNodes.forEach((p,i)=>p.classList.toggle('active',i===trip.index || (phase>=4 && i===routeIndex)))
     parcel.hidden = phase!==0 && phase!==5
     if (!parcel.hidden) {
@@ -210,6 +210,15 @@ function requestTour(config) {
   resetTour(true)
   config.bind?.({
     reset: () => resetTour(false),
+    act(action) {
+      if (trip) return
+      const result = config.action(model,action)
+      delivered = null
+      for (const btn of senders.children) btn.classList.remove('active','rejected')
+      renderServers()
+      layoutTour()
+      status(config.actions[action],result)
+    },
     advance(seconds) {
       if (trip) return
       model.now += seconds

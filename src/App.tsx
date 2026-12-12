@@ -4,6 +4,7 @@ import { AppShell } from './layouts/AppShell'
 import { HomePage } from './pages/HomePage'
 import { LessonPage } from './pages/LessonPage'
 import { QuizPage } from './pages/QuizPage'
+import { LabsPage } from './pages/LabsPage'
 import { PathsPage } from './pages/PathsPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ReviewPage } from './pages/ReviewPage'
@@ -36,6 +37,7 @@ function App() {
         } />
         <Route path="/:subjectId/:nodeId/:sectionId/:lessonId" element={<LessonPage />} />
         <Route path="/:subjectId/:nodeId/:sectionId/quiz" element={<QuizPage />} />
+        <Route path="/labs/:labId?" element={<LabsPage />} />
         <Route path="/paths" element={<PathsPage />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route path="/settings" element={<SettingsPage />} />

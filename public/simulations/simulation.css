@@ -255,3 +255,28 @@ nav a{color:#5837b8;text-decoration:none;font-size:14px;font-weight:600}
   nav:has(a) .crumbs{font-size:0;gap:4px}
   nav:has(a) .divider{display:none}
 }
+#experiments,#metrics{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#metrics{background:#faf9ff;justify-content:center;padding:12px;border-bottom:1px solid var(--line);font-size:14px}
+#metrics div{flex:1;text-align:center;min-width:75px;padding:5px 0}
+#metrics b{display:block;color:#5338b2;font-size:16px;margin-top:2px}
+#metrics small{color:var(--muted);font-size:13px}
+#topics{max-width:55%;text-overflow:ellipsis}
+.endpoint meter{display:block;width:85px;max-width:100%}
+#tourCompare div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:740px){
+ #experiments{flex:1 1 100%}
+ #experiments button{white-space:normal;height:auto;min-height:36px;padding:5px}
+ #topics{max-width:68%;font-size:12px}
+ #tourCompare b{font-size:14px}
+ #metrics{font-size:12px;gap:3px}
+ #metrics svg{width:102px;height:102px}
+ #metrics div{min-width:60px}
+ #metrics small{font-size:11px}
+ .endpoint meter{width:65px}
+ #tourHub strong{overflow-wrap:anywhere}
+}
+body.embedded header{display:none}
+body.embedded header:has(#guide){display:block;position:absolute;top:18px;right:4%;background:transparent;border:0}
+body.embedded header:has(#guide) nav{height:auto;width:auto}
+body.embedded header:has(#guide) nav>:not(#guide){display:none}
+body.embedded:has(#guide) h1{padding-right:122px}

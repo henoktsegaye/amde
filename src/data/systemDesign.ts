@@ -81,7 +81,8 @@ export const systemDesign: Subject = {
                 ] },
                 { type: 'check', prompt: 'Would routing each client back to A make its in-memory status durable?', answer: 'A restart still erases in-memory state. Affinity changes request routing. Durability requires storing the job beyond the life of A.' },
                 readings.loadBalancer,
-                { type: 'reading-link', title: 'Open the load balancing simulation · Trace a request through three routing strategies', href: '/simulations/load-balancing.html#tour' },
+                { type: 'simulation', id: 'hashing', title: 'Simulation · Follow a key around a consistent hash ring' },
+                { type: 'simulation', id: 'load-balancing', title: 'Open the load balancing simulation · Trace a request through three routing strategies' },
               ],
             }],
           },
@@ -91,6 +92,7 @@ export const systemDesign: Subject = {
               id: 'cache-miss', title: 'Which store answered the visitor?',
               blocks: [
                 { type: 'text', body: 'Two visitors open report 17 in the same workspace. Both may read it. The database holds its title, “Q1 sales”. The API can also keep a short-lived copy in a shared cache. Trace the two requests and count the database reads.' },
+                { type: 'simulation', id: 'caching', title: 'Simulation · Reproduce a stale cache hit and invalidate it' },
                 { type: 'walkthrough', label: 'Follow the title through the API', frames: [
                   { title: 'First visitor', body: 'Instance A checks access, then looks up the workspace and report ID in the cache. The entry is absent. This is a miss. A reads “Q1 sales” from the database. Database reads so far: 1.' },
                   { title: 'Save the copy', body: 'A stores “Q1 sales” under that key with a 60-second expiry and returns the title to the visitor. The database still owns the original.' },
@@ -169,6 +171,7 @@ export const systemDesign: Subject = {
                 { type: 'example', title: 'The missing export', body: 'At 09:00:00 the primary commits job 42. At 09:00:01 the browser polls a standby that has replayed only earlier writes and receives “unknown job”. At 09:00:02 replay catches up and the job appears. Both reads reflect the state visible on that standby.' },
                 { type: 'compare', left: { title: 'Read the primary', points: ['Use for the first poll when a just-created job must be visible.', 'This traffic consumes primary capacity.'] }, right: { title: 'Read a standby', points: ['Use for a history view that tolerates lag.', 'For a fresh read, wait for the required commit to be replayed or route elsewhere.'] } },
                 readings.replication,
+                { type: 'simulation', id: 'replication', title: 'Simulation · Route reads during replication lag' },
               ],
             }],
           },
@@ -181,6 +184,7 @@ export const systemDesign: Subject = {
                 { type: 'example', title: 'List exports for one workspace', body: 'Hashing the workspace ID gives the router one shard for that list. Hashing the job ID can spread a large workspace across shards, but a workspace-wide list then needs a separate index or a query across shards.' },
                 { type: 'check', prompt: 'One workspace generates 60% of all writes. Will hashing its workspace ID across sixteen shards spread those writes?', answer: 'The same workspace ID always routes to one shard in this design. Splitting that workspace across buckets can spread its writes, at the cost of gathering results from several buckets for its history.' },
                 readings.sharding,
+                { type: 'simulation', id: 'sharding', title: 'Simulation · Experiment with shard placement' },
               ],
             }],
           },

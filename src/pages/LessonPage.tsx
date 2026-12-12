@@ -144,7 +144,7 @@ function DesktopLesson({ lesson, sectionTitle, subjectTitle, subjectAccent, scre
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {screen.blocks.map((block, j) => (
-                <BlockRenderer key={j} block={block} />
+                <BlockRenderer key={j} block={block} screenId={screen.id} />
               ))}
             </div>
           </section>
@@ -210,7 +210,7 @@ function MobileLesson({ lesson, sectionTitle, subjectAccent, screenId, onScreen,
       <main data-lesson-text ref={scroll} style={{ flex: 1, minHeight: 0, padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
         <h1 id={screen.id} style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.02em' }}>{screen.title}</h1>
         {screen.blocks.map((block, i) => (
-          <BlockRenderer key={i} block={block} />
+          <BlockRenderer key={i} block={block} screenId={screen.id} />
         ))}
       </main>
 

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation · Amde interactive lesson</title>
+<link rel="stylesheet" href="./simulation.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14m9-14v14"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+  <symbol id="switchIcon" viewBox="0 0 24 24"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></symbol>
+  <symbol id="cycle" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 4m0-6v6h-6m6 4a9 9 0 0 1-15 6l-3-4m0 6v-6h6"/></symbol>
+  <symbol id="flash" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-1 8 10-13h-8z"/></symbol>
+  <symbol id="sentIcon" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-8zM11 13 21 3"/></symbol>
+  <symbol id="okIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="failIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2m-8 8 3-4"/><circle cx="12" cy="13.5" r="8.5"/></symbol>
+  <linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#f5f6fe"/><stop offset="1" stop-color="#b6bbd0"/></linearGradient>
+  <linearGradient id="face"><stop stop-color="#545975"/><stop offset="1" stop-color="#282b44"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#878da7"/><stop offset="1" stop-color="#646981"/></linearGradient>
+  <linearGradient id="violet" x2=".8" y2="1"><stop stop-color="#a78dff"/><stop offset=".5" stop-color="#8561ff"/><stop offset="1" stop-color="#5d37d6"/></linearGradient>
+  <linearGradient id="lip"><stop stop-color="#6747dc"/><stop offset=".5" stop-color="#5430c3"/><stop offset=".51" stop-color="#4822b0"/><stop offset="1" stop-color="#7151de"/></linearGradient>
+  <radialGradient id="shine" cx=".25" cy=".12" r=".95"><stop stop-color="white" stop-opacity=".57"/><stop offset=".53" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#292061" stop-opacity=".24"/></radialGradient>
+  <g id="unit">
+    <path fill="url(#metal)" stroke="#aeb2c4" d="M4 15 27 2q3-2 7-1l46 9q3 1 3 4v10L59 38 4 29Z"/>
+    <path fill="url(#edge)" d="m57 25 26-13v12q0 2-3 4L57 40Z"/>
+    <path fill="url(#face)" stroke="#262941" d="M3 18q0-4 5-3l47 9q4 1 4 4v9q0 4-4 3L7 31q-4-1-4-4Z"/>
+    <g transform="matrix(1 .19 0 1 9 19)">
+      <rect width="25" height="7" y="1" rx="2" fill="#202338"/>
+      <path d="M4 3v3m4-3v3m4-3v3m4-3v3m4-3v3" stroke="#737c9a" stroke-linecap="round"/>
+      <circle cx="37" cy="5" r="1.8" fill="#9facc6"/><circle cx="44" cy="5" r="2.3" fill="var(--bulb)"/>
+    </g>
+    <path d="m66 27 11-6m-11 10 11-6" stroke="#4e536e" stroke-linecap="round" stroke-width="1.5"/>
+  </g>
+  <symbol id="rack" viewBox="0 0 86 79">
+    <use href="#unit" y="36"/><use href="#unit" y="18"/><use href="#unit"/>
+    <path d="m31 7 20 4m-24-2 20 4m-24-2 20 4" stroke="#9299b3" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <g id="person">
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="currentColor"/>
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="url(#shine)"/>
+    <ellipse cy="10" rx="11" ry="5" fill="#34276c" opacity=".22"/>
+    <circle r="13.5" cy="-2" fill="currentColor"/><circle cy="-2" r="13.5" fill="url(#shine)"/>
+  </g>
+  <g id="tile">
+    <path d="M4 30h108v11q0 4-5 7L65 70q-7 4-14 0L9 48q-5-3-5-7Z" fill="url(#lip)"/>
+    <path d="M9 24 51 3q7-4 14 0l42 21q10 6 0 12L65 58q-7 4-14 0L9 36q-10-6 0-12Z" fill="url(#violet)" stroke="#b39bff" stroke-width="1.5"/>
+  </g>
+</defs>
+</svg>
+<header><nav class="wrap">
+  <div class="crumbs">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#18181b"/><path d="M8 12 11 7 14 12V24H8Z" fill="#bcb5f1"/><path d="M18 12 21 7 24 12V24H18Z" fill="#fcefc0"/></svg>
+    <span class="brand">Amde</span><i class="divider"></i>Simulations
+  </div>
+    <select aria-label="Choose simulation" id="topics"></select>
+</nav></header>
+<main class="wrap">
+  <section class="lead">
+    <h1></h1><p id="intro"></p>
+  </section>
+  <section id="tour">
+    <h2>Simulation animation</h2>
+    <p id="goal"></p>
+    <div class="panel">
+      <div class="tourTools">
+        <label for="tourRule">Strategy</label>
+        <select id="tourRule" aria-label="Strategy"></select>
+        <button id="addUser">＋ Add user</button>
+        <button id="tourReset"><svg class="ico"><use href="#resetIcon"/></svg>Reset</button>
+      </div>
+      <div class="clockbar">
+        <div id="experiments"></div>
+        <label><input data-lock id="quick" type="checkbox"> Instant mode</label>
+      </div>
+      <div class="tourScene">
+        <div id="tourMap">
+          <svg id="tourLines" aria-hidden="true"></svg>
+          <div id="senders"></div>
+          <div id="tourHub" aria-hidden="true">
+        <svg width="118" height="98" viewBox="0 0 116 98" aria-hidden="true">
+          <use href="#tile" y="22"/><use href="#tile" y="2"/>
+          <g stroke="white" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1 .51 -1 .51 58 32)">
+            <path d="M-19 0h37m-28 0q8 0 8-8t8-8h9M-10 0q8 0 8 8t8 8h9"/>
+            <path d="m11-21 5 5-5 5m3 6 5 5-5 5m-3 6 5 5-5 5"/>
+          </g>
+          <path d="m17 66 15 8" stroke="#c8baff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <strong></strong></div>
+          <div id="destinations"></div>
+          <span id="tourParcel" hidden></span>
+        </div>
+        <div id="tourQ" hidden aria-live="polite">
+          <span class="eyebrow"></span>
+          <h3></h3>
+          <div id="tourCompare"></div>
+          <p></p>
+        </div>
+      </div>
+      <div id="tourProgress"><div></div></div>
+      <div id="metrics"></div>
+      <div class="tourFoot">
+        <div aria-live="polite"><strong id="tourTitle"></strong><p id="tourStatus"></p></div>
+        <div class="actions" hidden><button id="tourPause">Pause</button><button id="tourNext" class="primary">Next →</button></div>
+      </div>
+      <div id="tourLog"></div>
+    </div>
+    <p class="small">Select a person to send a request. Instant mode skips the animation. Changing strategy resets this experiment.</p>
+  </section>
+  <div class="lesson">
+    <section>
+      <span class="eyebrow">Try it yourself</span>
+      <h2 id="challenge"></h2>
+      <p id="progress" role="status"></p>
+      <details><summary>Show a hint</summary><p id="hint"></p></details>
+    </section>
+    <section>
+      <span class="eyebrow">Understand the result</span>
+      <h2>What changed?</h2>
+      <p id="lesson"></p>
+      <p class="aside" id="compare"></p>
+      <div class="links"><a href="#tour">Run it again ↑</a><a id="next"></a></div>
+    </section>
+  </div>
+</main>
+<script src="./request-tour.js"></script>
+<script src="./scenarios.js"></script>
+<script src="./lab.js"></script>
+</body>
+</html>

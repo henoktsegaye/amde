@@ -784,6 +784,7 @@ export const backendEngineering: Subject = {
                   blocks: [
                     { type: 'text', body: "An asynchronous replica may still show an older value after the primary acknowledges a commit. Decide which reads require read-your-writes and route or synchronize them accordingly." },
                     { type: 'example', title: 'In practice', body: "A newly paid order briefly looks unpaid on a replica. Read its confirmation from the primary or wait for the relevant replication position before showing the final state." },
+                    { type: 'simulation', id: 'replication', title: 'Simulation · Trace a stale read across replicas' },
                     { type: "reading-link", title: "PostgreSQL · High availability and replication", href: "https://www.postgresql.org/docs/current/high-availability.html" },
                   ],
                 },
@@ -799,6 +800,7 @@ export const backendEngineering: Subject = {
                   blocks: [
                     { type: 'text', body: "Partitioning divides one logical data set. Sharding distributes ownership across servers. Choose a key around access patterns and load distribution, then consider the largest tenant as well as the average one." },
                     { type: 'example', title: 'In practice', body: "Hashing shop_id keeps one shop’s orders together, making shop lookups local. One exceptionally busy shop can still overload its shard. Track per-shard traffic before choosing a split." },
+                    { type: 'simulation', id: 'sharding', title: 'Simulation · Compare shard keys and hotspots' },
                     { type: "example", title: "Scale up or out?", body: "A larger database instance can buy CPU or memory with little application change. Multiple instances can distribute work, but require routing and coordination. First measure whether the binding limit is CPU, connection count, disk I/O or a contested row." },
                   ],
                 },
@@ -1183,6 +1185,7 @@ export const backendEngineering: Subject = {
                   blocks: [
                     { type: 'text', body: "A breaker observes failures, opens to shed calls, then allows limited probes after a cooldown. A successful probe can restore traffic. Set thresholds with enough samples to avoid flapping." },
                     { type: 'example', title: 'In practice', body: "When a recommendation provider stalls, stop tying up all request slots on repeated calls. Serve the product page and let a small number of later probes test recovery." },
+                    { type: 'simulation', id: 'breaker', title: 'Simulation · Trip a circuit breaker and probe recovery' },
                   ],
                 },
                 // anchor: lib/cache + lib/redis_message_bus.py — both degrade to local/no-op without Redis
@@ -1204,7 +1207,7 @@ export const backendEngineering: Subject = {
                   blocks: [
                     { type: 'text', body: "A token bucket refills at a set rate up to a fixed capacity. Each admitted request consumes tokens. Capacity controls the permitted burst and refill rate controls sustained traffic." },
                     { type: 'example', title: 'In practice', body: "A full bucket of 20 tokens can admit 20 unit-cost requests immediately. At five tokens per second, one second later it can admit five more if no requests intervened." },
-                    { type: 'reading-link', title: 'Open the rate limiter simulation · Send requests, trigger a 429 and refill the bucket', href: '/simulations/rate-limiting.html' },
+                    { type: 'simulation', id: 'rate-limiting', title: 'Open the rate limiter simulation · Send requests, trigger a 429 and refill the bucket' },
                   ],
                 },
                 // anchor: lib/async_pool_manager.py semaphore (bounded queue = backpressure)
@@ -1214,6 +1217,7 @@ export const backendEngineering: Subject = {
                     { type: 'text', body: "When consumers cannot keep up, bound pending work and slow or reject producers. Monitor queue age and depth. Adding a queue buys time but cannot fix a sustained gap in processing rate." },
                     { type: 'example', title: 'In practice', body: "At 120 jobs per minute and capacity of 90, the backlog grows by 30 per minute. After ten minutes there are 300 waiting jobs. Try the worker controls below to find a stable configuration." },
                     { type: 'queue-capacity' },
+                    { type: 'simulation', id: 'queues', title: 'Simulation · Fill a queue and observe backpressure' },
                   ],
                 },
                 // anchor: lib/jobs/run_scheduled_jobs.py — heavy work moved to scheduled jobs
