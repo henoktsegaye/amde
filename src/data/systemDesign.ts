@@ -81,6 +81,7 @@ export const systemDesign: Subject = {
                 ] },
                 { type: 'check', prompt: 'Would routing each client back to A make its in-memory status durable?', answer: 'A restart still erases in-memory state. Affinity changes request routing. Durability requires storing the job beyond the life of A.' },
                 readings.loadBalancer,
+                { type: 'reading-link', title: 'Open the load balancing simulation · Trace a request through three routing strategies', href: '/simulations/load-balancing.html#tour' },
               ],
             }],
           },

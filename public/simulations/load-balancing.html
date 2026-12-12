@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load balancing · Amde interactive lesson</title>
+<link rel="stylesheet" href="./simulation.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14m9-14v14"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+  <symbol id="switchIcon" viewBox="0 0 24 24"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></symbol>
+  <symbol id="cycle" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 4m0-6v6h-6m6 4a9 9 0 0 1-15 6l-3-4m0 6v-6h6"/></symbol>
+  <symbol id="flash" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-1 8 10-13h-8z"/></symbol>
+  <symbol id="sentIcon" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-8zM11 13 21 3"/></symbol>
+  <symbol id="okIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="failIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2m-8 8 3-4"/><circle cx="12" cy="13.5" r="8.5"/></symbol>
+  <linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#f5f6fe"/><stop offset="1" stop-color="#b6bbd0"/></linearGradient>
+  <linearGradient id="face"><stop stop-color="#545975"/><stop offset="1" stop-color="#282b44"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#878da7"/><stop offset="1" stop-color="#646981"/></linearGradient>
+  <linearGradient id="violet" x2=".8" y2="1"><stop stop-color="#a78dff"/><stop offset=".5" stop-color="#8561ff"/><stop offset="1" stop-color="#5d37d6"/></linearGradient>
+  <linearGradient id="lip"><stop stop-color="#6747dc"/><stop offset=".5" stop-color="#5430c3"/><stop offset=".51" stop-color="#4822b0"/><stop offset="1" stop-color="#7151de"/></linearGradient>
+  <radialGradient id="shine" cx=".25" cy=".12" r=".95"><stop stop-color="white" stop-opacity=".57"/><stop offset=".53" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#292061" stop-opacity=".24"/></radialGradient>
+  <g id="unit">
+    <path fill="url(#metal)" stroke="#aeb2c4" d="M4 15 27 2q3-2 7-1l46 9q3 1 3 4v10L59 38 4 29Z"/>
+    <path fill="url(#edge)" d="m57 25 26-13v12q0 2-3 4L57 40Z"/>
+    <path fill="url(#face)" stroke="#262941" d="M3 18q0-4 5-3l47 9q4 1 4 4v9q0 4-4 3L7 31q-4-1-4-4Z"/>
+    <g transform="matrix(1 .19 0 1 9 19)">
+      <rect width="25" height="7" y="1" rx="2" fill="#202338"/>
+      <path d="M4 3v3m4-3v3m4-3v3m4-3v3m4-3v3" stroke="#737c9a" stroke-linecap="round"/>
+      <circle cx="37" cy="5" r="1.8" fill="#9facc6"/><circle cx="44" cy="5" r="2.3" fill="var(--bulb)"/>
+    </g>
+    <path d="m66 27 11-6m-11 10 11-6" stroke="#4e536e" stroke-linecap="round" stroke-width="1.5"/>
+  </g>
+  <symbol id="rack" viewBox="0 0 86 79">
+    <use href="#unit" y="36"/><use href="#unit" y="18"/><use href="#unit"/>
+    <path d="m31 7 20 4m-24-2 20 4m-24-2 20 4" stroke="#9299b3" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <g id="person">
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="currentColor"/>
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="url(#shine)"/>
+    <ellipse cy="10" rx="11" ry="5" fill="#34276c" opacity=".22"/>
+    <circle r="13.5" cy="-2" fill="currentColor"/><circle cy="-2" r="13.5" fill="url(#shine)"/>
+  </g>
+  <g id="tile">
+    <path d="M4 30h108v11q0 4-5 7L65 70q-7 4-14 0L9 48q-5-3-5-7Z" fill="url(#lip)"/>
+    <path d="M9 24 51 3q7-4 14 0l42 21q10 6 0 12L65 58q-7 4-14 0L9 36q-10-6 0-12Z" fill="url(#violet)" stroke="#b39bff" stroke-width="1.5"/>
+  </g>
+</defs>
+</svg>
+<header><nav class="wrap">
+  <div class="crumbs">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#18181b"/><path d="M8 12 11 7 14 12V24H8Z" fill="#bcb5f1"/><path d="M18 12 21 7 24 12V24H18Z" fill="#fcefc0"/></svg>
+    <span class="brand">Amde</span><i class="divider"></i>System design
+  </div>
+    <a href="./rate-limiting.html">Rate limiting →</a>
+  <button id="guide"><svg class="ico"><use href="#book"/></svg>How it works</button>
+</nav></header>
+<main class="wrap">
+  <section class="lead">
+    <h1>Load balancing</h1>
+    <p><strong>Load balancing distributes work across multiple servers. In this example, clients send requests to one public endpoint and an HTTP proxy chooses a server for each request.</strong> That lets several machines share the work. When one goes offline, the balancer can send new requests to the others.</p>
+    <p>Imagine 12 people refresh a report every second. One server can generate 6 reports per second, so demand exceeds capacity by 6 every second. The queue grows until it fills, then excess requests are rejected. Three identical servers can handle 18 together. What happens if the middle one slows to 2?</p>
+    <div class="links"><a href="#tour">Simulation animation</a><a href="#lab">01 Simulator</a><a href="#journey">02 Follow a request</a><a href="#policies">03 Routing strategies</a><a href="#results">04 Compare results</a><a href="#implement">05 Run the code</a><a href="#packages">06 Packages</a><a href="#practice">07 Practice</a></div>
+  </section>
+  <section id="tour">
+    <h2>Simulation animation</h2>
+    <p>Choose a routing rule, then click a user to send one request. Follow it into the load balancer and see how it picks a server.</p>
+    <div class="panel">
+      <div class="tourTools">
+        <label for="tourRule">Routing strategy</label>
+        <select id="tourRule" aria-label="Animation routing strategy">
+          <option value="round">Round robin</option>
+          <option value="least">Least outstanding requests</option>
+          <option value="weighted">Weighted round robin</option>
+        </select>
+        <button id="addUser">＋ Add user</button>
+        <button id="tourReset"><svg class="ico"><use href="#resetIcon"/></svg>Reset</button>
+      </div>
+      <div class="tourScene">
+        <div id="tourMap">
+          <svg id="tourLines" aria-hidden="true"></svg>
+          <div id="senders"></div>
+          <div id="tourHub" aria-hidden="true">
+        <svg width="118" height="98" viewBox="0 0 116 98" aria-hidden="true">
+          <use href="#tile" y="22"/><use href="#tile" y="2"/>
+          <g stroke="white" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1 .51 -1 .51 58 32)">
+            <path d="M-19 0h37m-28 0q8 0 8-8t8-8h9M-10 0q8 0 8 8t8 8h9"/>
+            <path d="m11-21 5 5-5 5m3 6 5 5-5 5m-3 6 5 5-5 5"/>
+          </g>
+          <path d="m17 66 15 8" stroke="#c8baff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <strong>Load balancer</strong></div>
+          <div id="destinations"></div>
+          <span id="tourParcel" hidden></span>
+        </div>
+        <div id="tourQ" hidden aria-live="polite">
+          <span class="eyebrow"></span>
+          <h3></h3>
+          <div id="tourCompare"></div>
+          <p></p>
+        </div>
+      </div>
+      <div id="tourProgress"><div></div></div>
+      <div class="tourFoot">
+        <div aria-live="polite"><strong id="tourTitle"></strong><p id="tourStatus"></p></div>
+        <div class="actions" hidden><button id="tourPause">Pause</button><button id="tourNext" class="primary">Next →</button></div>
+      </div>
+      <div id="tourLog"></div>
+    </div>
+    <p style="font-size:13px;margin-top:10px">Each click sends one request in a simulated burst of 12 per second. Time between clicks is frozen while you read. Changing the rule starts a fresh burst with the same users.</p>
+  </section>
+  <div class="intro" id="lab">
+    <div><h2>01 / Live simulator</h2><p>Start with 9 requests per second. Slow B to 2 req/s and watch its queue.</p></div>
+    <div class="actions">
+      <button id="reset" title="Reset this scenario" aria-label="Reset this scenario"><svg class="ico"><use href="#resetIcon"/></svg></button>
+      <button id="speed" title="Change simulation speed" aria-label="Change simulation speed">1×</button>
+      <button id="pause" class="primary" aria-label="Pause"><svg class="ico"><use href="#pauseIcon"/></svg><span>Pause</span></button>
+    </div>
+  </div>
+  <section class="panel" aria-label="Load balancing simulator">
+    <div class="controls">
+      <div>
+        <label for="strategy">Routing strategy</label>
+        <div class="field">
+          <svg class="ico"><use href="#cycle"/></svg>
+          <select id="strategy">
+            <option value="round">Round robin</option>
+            <option value="least">Least requests</option>
+            <option value="weighted">Weighted round robin</option>
+          </select>
+          <svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+      <div class="traffic">
+        <div class="row"><label for="traffic">Incoming traffic</label><output id="rate" for="traffic"></output></div>
+        <div class="field"><input id="traffic" type="range" min="0" max="30" value="9"></div>
+      </div>
+      <button id="spike" title="Add 15 requests per second for 5 simulated seconds"><svg class="ico"><use href="#flash"/></svg><span>Spike traffic</span></button>
+    </div>
+    <div class="stage">
+      <div class="status"><span id="live">Live</span><span id="time"></span></div>
+      <div class="legend"><i class="dot"></i>Request<i class="dot red"></i>Dropped</div>
+      <svg id="wires" aria-hidden="true"><path/><path/><path/><path/></svg>
+      <canvas id="packets" aria-hidden="true"></canvas>
+      <div class="node clients">
+        <svg width="118" height="96" viewBox="0 0 118 96" aria-hidden="true">
+          <g fill="#31205f" opacity=".09"><ellipse cx="31" cy="63" rx="25" ry="9"/><ellipse cx="86" cy="63" rx="25" ry="9"/><ellipse cx="59" cy="83" rx="26" ry="10"/></g>
+          <use href="#person" x="31" y="27" color="#5bbad4"/><use href="#person" x="86" y="27" color="#ffad49"/>
+          <use href="#person" transform="translate(59 45) scale(1.16)" color="#8563f6"/>
+        </svg>
+        <div class="caption"><strong>Clients</strong><span id="clientRate"></span></div>
+      </div>
+      <div class="node hub">
+        <svg width="118" height="98" viewBox="0 0 116 98" aria-hidden="true">
+          <use href="#tile" y="22"/><use href="#tile" y="2"/>
+          <g stroke="white" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1 .51 -1 .51 58 32)">
+            <path d="M-19 0h37m-28 0q8 0 8-8t8-8h9M-10 0q8 0 8 8t8 8h9"/>
+            <path d="m11-21 5 5-5 5m3 6 5 5-5 5m-3 6 5 5-5 5"/>
+          </g>
+          <path d="m17 66 15 8" stroke="#c8baff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="caption"><strong>Load balancer</strong><span id="algorithm"></span></div>
+      </div>
+      <div class="servers"></div>
+    </div>
+    <div class="stats">
+      <div class="stat" style="--color:#6445d3;--tint:#f0ecff"><svg class="ico"><use href="#sentIcon"/></svg><div><small>Requests sent</small><b id="sent"></b></div></div>
+      <div class="stat" style="--color:#089267;--tint:#e3f8ee"><svg class="ico"><use href="#okIcon"/></svg><div><small>Completed</small><b id="done"></b></div></div>
+      <div class="stat" style="--color:#e14c59;--tint:#ffebed"><svg class="ico"><use href="#failIcon"/></svg><div><small>Dropped</small><b id="lost"></b></div></div>
+      <div class="stat" style="--color:#3570d6;--tint:#e9f2ff"><svg class="ico"><use href="#timer"/></svg><div><small>Avg. response</small><b><span id="latency"></span> <em>ms</em></b></div></div>
+    </div>
+  </section>
+  <section class="panel coach" aria-label="Scenarios">
+    <div class="row">
+      <div class="tabs" role="group" aria-label="Start a scenario">
+        <button data-mode="free">Sandbox</button>
+        <button data-mode="slow">Slow server</button>
+        <button data-mode="outage">Outage</button>
+        <button data-mode="rush">Rush hour</button>
+      </div>
+      <span id="goal" role="status"></span>
+    </div>
+    <p id="hint"></p>
+  </section>
+<div class="lesson">
+  <section id="journey">
+    <span class="eyebrow">02 / Read the diagram</span>
+    <h2>Follow one report request</h2>
+    <p>Press Pause to freeze the diagram. Read it from the clients to the servers. In this example the balancer acts as an HTTP reverse proxy, which means it receives the client’s request and forwards it on the client’s behalf.</p>
+    <div class="walk">
+      <article class="panel">
+        <h3><svg width="44" height="42" viewBox="-25 -18 50 56"><use href="#person" color="#8563f6"/></svg>1. Clients create demand</h3>
+        <p>A browser sends <code>GET /reports/17</code>. Each purple dot represents one request. The slider sets the total arrival rate across all clients. At 12 req/s, one new request arrives about every 83 ms. A single client can send many requests.</p>
+      </article>
+      <article class="panel">
+        <h3><svg width="46" height="42" viewBox="0 0 116 98"><use href="#tile" y="22"/><use href="#tile" y="2"/></svg>2. The balancer chooses</h3>
+        <p>The balancer checks which servers are online, then applies the selected routing rule. Suppose it picks B. Only B receives this request. If B’s queue is full, the request drops in this model, even when A has room.</p>
+      </article>
+      <article class="panel" style="--bulb:#5df4bd">
+        <h3><svg width="44" height="42"><use href="#rack"/></svg>3. A server does the work</h3>
+        <p>B processes one request at a time. Its menu sets capacity. At 2 req/s each report takes 500 ms. If two requests are waiting behind a fresh job, the last finishes in 1,500 ms. The bar compares assignments in the past second with capacity. The queue count excludes the job in service.</p>
+      </article>
+      <article class="panel">
+        <h3><svg class="ico" style="color:var(--green);width:34px;height:42px"><use href="#okIcon"/></svg>4. The response comes back</h3>
+        <p>B sends the report back through the proxy to the browser. The diagram omits this return trip. Average response here excludes network time and measures waiting plus processing for completed requests since reset. Red dots mark rejected arrivals. The drop counter also includes unfinished jobs lost during shutdown. Drops contribute no time to the average, so always check both numbers.</p>
+      </article>
+    </div>
+    <p><strong>Where did the other requests go?</strong> Subtract completed and dropped from sent. The difference is the work still queued or processing. Each server has six waiting places. Switching it off discards its unfinished work. The simulator detects failures instantly and never retries.</p>
+    <p class="aside"><strong>What exactly gets balanced?</strong> A transport-layer (L4) balancer can choose a server for a TCP connection. An application-layer (L7) proxy can inspect an HTTP request and route by path or host. Several HTTP requests can share one connection. The simulator makes one decision per request. It does not simulate network connections.</p>
+  </section>
+  <section id="policies">
+    <span class="eyebrow">03 / Routing strategies</span>
+    <h2>Who should get the next request?</h2>
+    <p>Compare three rules on the same slow-server example. A and C handle 6 req/s each. B handles 2. All start idle. Click any of the first seven requests to examine the decision just before it was sent.</p>
+    <div class="panel workbench">
+      <div class="tabs" role="group" aria-label="Study a routing strategy">
+        <button data-rule="round">Round robin</button><button data-rule="least">Least requests</button><button data-rule="weighted">Weighted round robin</button>
+      </div>
+      <h3 id="ruleTitle"></h3>
+      <p id="ruleText"></p>
+      <div class="trace"><div class="row" id="decisions"></div><p id="reason"></p></div>
+      <p id="tradeoff"></p>
+      <div class="codehead"><strong>Decision function</strong><div class="tabs languages" role="group" aria-label="Example language"></div></div>
+      <pre id="snippet" tabindex="0"></pre>
+      <p id="readCode"></p>
+      <div class="codehead"><button class="primary" id="tryRule">Try in simulator ↑</button><a href="#implement">See the complete program ↓</a></div>
+    </div>
+    <p class="aside"><strong>Least requests and least connections can disagree.</strong> Imagine A has one active HTTP/2 connection carrying ten requests. B has two active connections with one request each. With equal weights, least connections chooses A (one versus two). Least requests chooses B (two versus ten). They agree when every active connection carries exactly one unfinished request.</p>
+    <p><strong>Why rotate ties?</strong> If A and C are equally good and A always wins, A can get most of the work at low traffic. After each choice we start the next scan at the following server. A tie goes to the first eligible server in that order.</p>
+    <details><summary>What about sticky sessions and hashing?</summary>
+      <p>Sometimes the same user should reach the same server, for example to reuse a warm cache. A simple rule is <code>servers[hash(userId) % count]</code> with a stable nonnegative hash, a nonempty pool and fixed server order. A busy user can overload one server. Changing the pool size can move many users. Consistent hashing limits how many keys move when membership changes.</p>
+      <p>Affinity alone cannot recover a session when that server fails. Store important session or job data somewhere another server can read it. This simulator assumes any server can generate the same report.</p>
+    </details>
+  </section>
+  <section id="results">
+    <span class="eyebrow">04 / Check the prediction</span>
+    <h2>Why did 14 requests fail with capacity to spare?</h2>
+    <p>At 12 req/s for 10 seconds, the balancer makes 120 decisions. The table counts assignments, including rejected requests. Each row starts from empty queues, independent of your live experiment.</p>
+    <div class="panel overflow"><table><thead><tr><th>Strategy</th><th>First 7 picks</th><th>A</th><th>B</th><th>C</th><th>Dropped</th></tr></thead><tbody id="measurements"></tbody></table></div>
+    <p><strong>Round robin gives B 40 requests.</strong> The first reaches B about 167 ms into the run. By the cutoff B has finished 19, is processing one and has six waiting. That accounts for 26. The remaining <strong>40 − 26 = 14</strong> were rejected, even though A and C each had spare capacity.</p>
+    <p>Weighted routing gives B roughly one seventh of the traffic. The least requests policy reacts to its unfinished work. Both avoid drops here. Try switching strategies after B fills up. Weighted routing continues to feed B, while least requests can leave B alone until its line shrinks.</p>
+  </section>
+  <section id="implement">
+    <span class="eyebrow">05 / Implementation</span>
+    <h2>Build the same balancer in four languages</h2>
+    <p>Choose a language and save the program. Each version runs all three strategies locally with the standard library. The program simulates the routing decision and the server queues. It opens no sockets and needs no running servers.</p>
+    <ol>
+      <li><strong>Represent time.</strong> One tick is 1/12 of a second. A and C need two ticks per job. B needs six. These capacities divide 12 exactly. For other rates, use a finer clock or fractional durations.</li>
+      <li><strong>Remove finished work.</strong> Each queue stores completion times. Before a new request arrives, remove every time at or before the current tick.</li>
+      <li><strong>Choose and account.</strong> Rotate the scan order, run the policy, then advance the cursor. If all seven places are occupied, record a drop. Otherwise schedule the job after the last unfinished job, or immediately if idle.</li>
+    </ol>
+    <div class="panel workbench">
+      <div class="codehead" style="margin-top:0"><div class="tabs languages" role="group" aria-label="Program language"></div><div class="actions"><button id="copyCode">Copy code</button><button id="saveCode" class="primary">Save file</button></div></div>
+      <pre id="program" tabindex="0"></pre>
+      <p id="languageNote"></p>
+      <strong>Run from the folder containing the file</strong>
+      <pre id="command"></pre>
+      <p>Read each line as the strategy, the first seven destinations, assignment counts for A, B and C, and total drops. Match the numbers against the table above.</p>
+    </div>
+    <h3>What changes in a real HTTP service?</h3>
+    <p>Keep the policy state across requests. Health checks can update the eligible pool after probes or observed failures. Detection can take time. If it’s empty, the proxy can return HTTP 503. Reserve the chosen server’s active slot before forwarding, then release it when the response finishes, times out or is cancelled. Concurrent handlers need to coordinate that update.</p>
+    <p>Real requests vary in cost. A long report and a quick status check each count as one outstanding request in our simplified model. Track errors and slow responses as well as the average. Adding servers may have little effect if they all wait on the same database.</p>
+  </section>
+  <section id="packages">
+    <span class="eyebrow">06 / Packages and proxies</span>
+    <h2>Which part do you want to build?</h2>
+    <p><strong>For this exercise, keep the routing functions.</strong> They let you see every decision. To try real HTTP traffic, choose a tool that forwards requests to the server you select. If your goal is to distribute traffic across existing applications, a separate proxy can own the policy for all four languages.</p>
+    <div class="walk">
+      <article class="panel"><h3>Python · HTTPX</h3>
+        <p><code>python -m pip install httpx</code></p>
+        <p>Use a shared <code>httpx.AsyncClient</code> when your application calls a pool of report services. Your code chooses A, B or C, then calls <code>await client.get(url)</code>. HTTPX handles the outbound request and connection pooling. You supply the policy and any inbound HTTP server.</p>
+        <p><a href="https://www.python-httpx.org/async/">HTTPX client lifecycle and streaming ↗</a></p></article>
+      <article class="panel"><h3>Node.js · http-proxy-middleware</h3>
+        <p><code>npm install http-proxy-middleware</code></p>
+        <p>For an Express gateway, use the <code>router</code> callback to return the selected backend URL. The middleware forwards the request. Your callback owns the rotation or scores. For least requests, also track completion, errors and cancellation.</p>
+        <p><a href="https://github.com/chimurai/http-proxy-middleware#router-objectfunction">Custom routing examples ↗</a></p></article>
+      <article class="panel"><h3>Go · net/http/httputil</h3>
+        <p>Included with Go. Use Go 1.20+ for <code>SetURL</code>.</p>
+        <p>Use <code>httputil.ReverseProxy</code> for forwarding. Choose a healthy destination in your handler and use <code>Rewrite</code> to apply <code>r.SetURL(target)</code>. The standard library handles proxying. You manage shared policy state across concurrent requests.</p>
+        <p><a href="https://pkg.go.dev/net/http/httputil#ReverseProxy">ReverseProxy and Rewrite ↗</a></p></article>
+      <article class="panel"><h3>Rust · Pingora</h3>
+        <p><code>cargo add pingora-load-balancing</code></p>
+        <p>Use <code>selection::RoundRobin</code> for weighted backends, with equal weights for ordinary rotation. Pingora also offers consistent hashing. For the lab’s exact least-request scan, implement custom selection and track work in flight. The selection crate alone does not start an HTTP proxy.</p>
+        <p><a href="https://docs.rs/pingora-load-balancing/latest/pingora_load_balancing/selection/index.html">Pingora selection algorithms ↗</a></p></article>
+    </div>
+    <h3>Run the policy outside your application</h3>
+    <p>For the slow-server setup, <a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html">NGINX</a> can split requests in the same 3 : 1 : 3 ratio. This example belongs inside the <code>http</code> block and assumes three local report services already listen on the listed ports.</p>
+    <pre tabindex="0">upstream reports {
+    server 127.0.0.1:9001 weight=3;
+    server 127.0.0.1:9002 weight=1;
+    server 127.0.0.1:9003 weight=3;
+}
+
+server {
+    listen 127.0.0.1:8080;
+    location / {
+        proxy_pass http://reports;
+    }
+}</pre>
+    <p>Remove the weights for equal round robin. Add <code>least_conn;</code> inside the upstream block to select by active connections, accounting for any weights you keep. The weights set relative shares, not rate limits. This configuration does not impose the simulator’s queue size, timing or tie order.</p>
+    <p>For a managed service that counts requests, see <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html">AWS Application Load Balancer’s least outstanding requests</a>. Another option, <a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers">Envoy’s least request policy</a>, normally samples two hosts with equal weights. The simulator checks every online server.</p>
+    <details><summary>Technical references and model assumptions</summary>
+      <p>Compare <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html">connection routing</a> with <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html">application routing</a>. <a href="https://www.rfc-editor.org/rfc/rfc9113.html#section-5">HTTP/2 streams</a> explain why request and connection counts can diverge.</p>
+      <p>See <a href="https://nginx.org/en/docs/http/load_balancing.html">NGINX health checks</a>, <a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html#hash">consistent hashing</a>, the <a href="https://github.com/nginx/nginx/blob/master/src/http/ngx_http_upstream_round_robin.c">smooth weighting implementation</a> and <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4">HTTP 503 semantics</a>.</p>
+      <p>The results above come from an evenly spaced stream of identical jobs. Each server processes one job at a time. Real traffic can arrive in bursts, servers can run many jobs concurrently, and health checks take time. The comparison measures this model only.</p>
+    </details>
+  </section>
+  <section id="practice">
+    <span class="eyebrow">07 / Practice</span>
+    <h2>Predict, then test</h2>
+    <p>Choose a scenario in the <a href="#lab">simulator</a>. Hold the target for eight seconds without new drops or more than one waiting request per server. Open each answer after trying it.</p>
+    <details><summary>Slow server · B is full. How can you drain it quickly?</summary><p>Choose least requests. While B has seven unfinished requests, A and C have shorter lines and can handle the incoming 12 req/s together. B finishes its existing work. A drop counter that stops rising indicates improvement even though earlier losses stay visible.</p></details>
+    <details><summary>Outage · Can a smarter rule alone sustain 15 req/s?</summary><p>With C offline, A and B together handle 12 req/s. The queue grows by about three every second. Restore C for 18 req/s in total or upgrade both remaining servers. Routing can redistribute work, but it cannot supply the missing capacity.</p></details>
+    <details><summary>Rush hour · Is upgrading A and B to 10 req/s enough at 24 req/s?</summary><p>The pool now handles 26 req/s. Round robin still sends 8 to C, which handles only 6. Weighted round robin sends C about 24 × 6 / 26 = 5.54 req/s. The least requests policy also adapts. Test both, then trigger a spike to find the new limit.</p></details>
+    <p class="aside"><strong>Takeaway.</strong> First compare demand with total capacity. Then check how much work each server gets. When a single queue grows while others sit idle, examine the routing rule.</p>
+    <a href="#lab">Back to the simulator ↑</a>
+  </section>
+</div>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="row"><h2 id="helpTitle">How it works</h2><button aria-label="Close" id="closeHelp"><svg class="ico" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <p>Each dot represents one request. The balancer chooses an online server. Change its capacity with the menu beside its name, or use the power button to simulate a failure.</p>
+  <p><strong>Round robin</strong> rotates through online servers equally. <strong>Weighted round robin</strong> gives more turns to higher weights. This lab sets weights equal to configured capacity. <strong>Least requests</strong> chooses the fewest unfinished requests, breaking ties in rotation.</p>
+  <p><strong>Reading the bars.</strong> Each bar shows the past second’s assigned traffic relative to capacity. In this model a capacity of 6 req/s means about 167 ms per request. It processes one at a time and can hold six more in line. Red means requests were lost recently.</p>
+  <p><strong>Counting losses.</strong> A full queue rejects new requests. Powering off a server loses its unfinished work. The balancer immediately skips offline servers. There are no retries.</p>
+  <p><strong>Challenges.</strong> Pick Slow server, Outage or Rush hour. Sustain the target rate for 8 seconds with no new losses and at most one waiting request per server. Selecting a scenario restarts it.</p>
+  <p><strong>Timing.</strong> Average response includes the wait and processing time for all completed requests since reset. Dot travel illustrates routing and adds no simulated delay. Speed changes the playback only.</p>
+</dialog>
+<script>
+// The entire simulation runs in integer ticks. Rendering never chooses a destination.
+class Balancer {
+  static hz = 120
+  constructor(mode) {
+    this.mode = mode
+    this.target = {free:0, slow:12, outage:15, rush:24}[mode]
+    this.base = this.target || 9
+    this.strategy = 'round'
+    this.now = this.sent = this.done = this.lost = this.totalTime = 0
+    this.cursor = this.credit = this.spikeUntil = this.streak = 0
+    this.won = false
+    this.routes = []
+    this.servers = ['A','B','C'].map((name,i) => ({
+      name, online: mode !== 'outage' || i !== 2,
+      capacity: mode === 'slow' && i === 1 ? 2 : 6,
+      queue: [], remaining:0, weight:0, lastLoss:-Infinity
+    }))
+  }
+  get rate() { return this.base + (this.spikeUntil > this.now ? 15 : 0) }
+  get capacity() { return this.servers.reduce((n,s) => n + (s.online ? s.capacity : 0), 0) }
+  get online() { return this.servers.filter(s => s.online) }
+  resetWeights() {
+    for (const s of this.servers) s.weight = 0
+    this.streak = 0
+  }
+  power(server) {
+    if (server.online && server.queue.length) {
+      this.lost += server.queue.length
+      server.lastLoss = this.now
+      server.queue = []
+      server.remaining = 0
+    }
+    server.online = !server.online
+    this.resetWeights()
+  }
+  choose() {
+    const pool = this.servers.slice(this.cursor).concat(this.servers.slice(0,this.cursor)).filter(s => s.online)
+    if (!pool.length) return null
+    let server = pool[0]
+    if (this.strategy === 'least') {
+      for (const s of pool) if (s.queue.length < server.queue.length) server = s
+    } else if (this.strategy === 'weighted') {
+      for (const s of pool) s.weight += s.capacity
+      for (const s of pool) if (s.weight > server.weight) server = s
+      server.weight -= this.capacity
+    }
+    this.cursor = (this.servers.indexOf(server) + 1) % this.servers.length
+    return server
+  }
+  send() {
+    const server = this.choose()
+    const rejected = !server || server.queue.length >= 7
+    this.routes.push({at:this.now, to:server, rejected})
+    this.sent++
+    if (rejected) {
+      this.lost++
+      if (server) server.lastLoss = this.now
+      return
+    }
+    if (!server.queue.length) server.remaining = Balancer.hz
+    server.queue.push(this.now)
+  }
+  get slowSetup() {
+    return this.online.length === 3 && this.servers.every((s,i) => s.capacity === (i === 1 ? 2 : 6))
+  }
+  meetsGoal() {
+    if (this.rate < this.target || this.servers.some(s => s.queue.length > 2)) return false
+    if (this.mode === 'slow') {
+      return this.slowSetup && this.strategy !== 'round'
+    }
+    return this.capacity >= this.rate
+  }
+  step() {
+    const before = this.lost
+    this.credit += this.rate
+    this.now++
+    for (const s of this.servers) {
+      if (!s.queue.length) continue
+      s.remaining -= s.capacity
+      if (s.remaining <= 0) {
+        this.totalTime += this.now - s.queue.shift()
+        this.done++
+        s.remaining = Balancer.hz
+      }
+    }
+    if (this.credit >= Balancer.hz) {
+      this.credit -= Balancer.hz
+      this.send()
+    }
+    while (this.routes.length && this.routes[0].at <= this.now - Balancer.hz) this.routes.shift()
+    if (this.mode !== 'free' && !this.won) {
+      this.streak = before === this.lost && this.meetsGoal() ? this.streak + 1 : 0
+      this.won = this.streak >= 8 * Balancer.hz
+    }
+  }
+}
+</script>
+<script>
+const $ = selector => document.querySelector(selector)
+const hz = Balancer.hz
+let sim, running = true, speed = 1, carry = 0
+const tabs = document.querySelectorAll('[data-mode]')
+const cards = ['A','B','C'].map((name,i) => {
+  const card = document.createElement('div')
+  card.className = 'server'
+  card.innerHTML = `
+    <svg class="machine" width="81" height="76" aria-hidden="true"><use href="#rack"/></svg>
+    <div class="readout">
+      <div class="row">
+        <strong>Server ${name}</strong>
+        <select aria-label="Server ${name} capacity" title="Change processing capacity">
+          <option value="2">2 req/s</option><option value="6">6 req/s</option><option value="10">10 req/s</option>
+        </select>
+      </div>
+      <div class="meter"><div></div></div>
+      <div class="row sub"><span></span><span></span></div>
+    </div>
+    <button class="power"><svg class="ico"><use href="#switchIcon"/></svg></button>`
+  $('.servers').append(card)
+  const select = card.querySelector('select'), button = card.querySelector('button')
+  select.onchange = () => {
+    sim.servers[i].capacity = Number(select.value)
+    sim.resetWeights()
+    render()
+  }
+  button.onclick = () => { sim.power(sim.servers[i]); render() }
+  return {card,select,button,meter:card.querySelector('.meter div'), labels:card.querySelectorAll('.sub span')}
+})
+const messages = {
+  round:'Round robin sends one request to each online server in turn.',
+  weighted:'Weighted round robin gives a 6 req/s server three turns for every turn a 2 req/s server gets.',
+  least:'The least requests policy counts work in service and waiting on each server. It picks the smallest total, rotating on ties.'
+}
+function hint() {
+  const busy = sim.online.find(s => s.queue.length > 2)
+  const shortfall = sim.rate - sim.capacity
+  if (sim.won) return '<strong>Challenge complete.</strong> You kept the target traffic flowing for 8 seconds with no new drops and at most one waiting request per server. '+messages[sim.strategy]
+  if (!sim.online.length) return '<strong>All servers are offline.</strong> Every new request drops at the balancer. Turn on a server to resume service.'
+  if (sim.mode !== 'free' && sim.streak > 0) return '<strong>Hold steady.</strong> Keep the target rate for 8 seconds with no new drops and at most one waiting request per server. '+messages[sim.strategy]
+  if (sim.mode !== 'free' && shortfall > 0 && sim.rate > sim.target) return '<strong>Above the target.</strong> You need '+sim.target+' req/s. The extra traffic exceeds capacity by '+shortfall+' req/s.'
+  if (sim.mode === 'slow' && sim.strategy !== 'round' &&
+      sim.rate === 12 && sim.slowSetup && busy) {
+    return sim.strategy === 'weighted'
+      ? '<strong>Watch the backlog.</strong> B still gets about 1.7 requests per second and can finish 2. It can take nearly 20 seconds to drain its queue. Try least requests to clear it faster.'
+      : '<strong>Watch the backlog.</strong> The least requests policy steers requests away from the longest queue. The timer starts once each server has at most one waiting request.'
+  }
+  if (sim.mode === 'slow' && sim.rate >= 12) return '<strong>Keep 12 req/s flowing.</strong> Leave A, B and C online at 6, 2 and 6 req/s. At 12 req/s, an even split sends B twice what it can handle. Which strategy lets B catch up?'
+  if (sim.mode !== 'free' && sim.rate < sim.target) return '<strong>Raise traffic to the target.</strong> Lowering the rate can drain a queue, but you need to sustain '+sim.target+' req/s to win.'
+  if (sim.mode !== 'free' && sim.strategy !== 'round' && shortfall <= 0 && busy) return '<strong>Waiting for the queues to drain.</strong> The timer starts when each server has at most one waiting request. '+messages[sim.strategy]
+  if (sim.mode === 'outage') return '<strong>Restore service at 15 req/s.</strong> C starts offline. Turn it back on or raise capacity on A and B. Your online servers can currently handle '+sim.capacity+' req/s.'
+  if (sim.mode === 'rush') return '<strong>Handle 24 req/s.</strong> You start with just 18 req/s of capacity. Upgrade servers using their menus, then choose a strategy that accounts for their different speeds. Current capacity is '+sim.capacity+' req/s.'
+  if (shortfall > 0) return '<strong>Traffic exceeds capacity by '+shortfall+' req/s.</strong> Queues buy time during short bursts. If this continues, requests will drop. Increase capacity or lower the traffic.'
+  if (busy) return '<strong>Server '+busy.name+' is falling behind.</strong> '+messages[sim.strategy]+' '+(sim.strategy === 'round' ? 'Try weighted round robin so faster servers get more work.' : 'Watch whether the queue drains.')
+  return '<strong>'+$('#strategy').selectedOptions[0].textContent+'.</strong> '+messages[sim.strategy]+(sim.strategy === 'round' ? ' At 9 req/s, set B to 2 req/s. What happens to its queue?' : ' Compare the incoming rates on the three servers.')
+}
+function render(){
+  const seconds = Math.floor(sim.now/hz)
+  const remaining = Math.ceil((sim.spikeUntil-sim.now)/hz)
+  $('#live').textContent = running ? 'Live' : 'Paused'
+  $('#live').classList.toggle('paused',!running)
+  $('#time').textContent = [Math.floor(seconds/60), seconds%60].map(n => String(n).padStart(2,'0')).join(':')
+  $('#rate').textContent = (remaining > 0 ? sim.base+' + 15' : sim.base)+' req/s'
+  $('#clientRate').textContent = sim.rate+' req/s'
+  $('#traffic').style.setProperty('--fill',sim.base/30*100+'%')
+  $('#spike span').textContent = remaining > 0 ? 'End spike · '+remaining+'s' : 'Spike traffic'
+  $('#spike').title = remaining > 0 ? 'Stop the extra traffic' : 'Add 15 requests per second for 5 simulated seconds'
+  $('#algorithm').textContent = $('#strategy').selectedOptions[0].textContent
+  sim.servers.forEach((s,i) => {
+    const {card,labels,meter,button} = cards[i]
+    const recent = sim.routes.filter(r => r.to === s).length
+    const waiting = Math.max(0,s.queue.length-1)
+    const loss = sim.now-s.lastLoss < hz
+    const state = !s.online ? 'off' : loss ? 'full' : waiting > 1 ? 'warning' : ''
+    card.className = 'server '+state
+    const action = 'Turn '+(s.online ? 'off' : 'on')+' Server '+s.name
+    button.title = action
+    button.setAttribute('aria-label',action)
+    meter.style.width = s.online ? Math.min(100,recent/s.capacity*100)+'%' : '0%'
+    labels[0].textContent = s.online ? recent+' req/s in' : 'Offline'
+    labels[1].textContent = waiting+' queued'
+    wires[i+1].classList.toggle('off',!s.online)
+  })
+  $('#sent').textContent = sim.sent.toLocaleString()
+  $('#done').textContent = sim.done.toLocaleString()
+  $('#lost').textContent = sim.lost.toLocaleString()
+  $('#latency').textContent = sim.done ? Math.round(sim.totalTime*1000/(sim.done*hz)).toLocaleString() : '—'
+  $('#goal').textContent = sim.mode === 'free' ? '' : sim.won ? '✓ Solved' : 'Stable for '+Math.floor(sim.streak/hz)+' / 8 s'
+  const message = hint()
+  if ($('#hint').innerHTML !== message) $('#hint').innerHTML = message
+}
+function setRunning(value) {
+  running = value
+  const label = running ? 'Pause' : 'Play'
+  $('#pause').setAttribute('aria-label',label)
+  $('#pause span').textContent = label
+  $('#pause use').setAttribute('href',running ? '#pauseIcon' : '#playIcon')
+  render()
+}
+function start(mode) {
+  sim = new Balancer(mode)
+  carry = 0
+  $('#strategy').value = sim.strategy
+  $('#traffic').value = sim.base
+  tabs.forEach(t => t.setAttribute('aria-pressed',t.dataset.mode === mode))
+  cards.forEach(({select},i) => select.value = sim.servers[i].capacity)
+  setRunning(true)
+  draw()
+}
+tabs.forEach(t => t.onclick = () => start(t.dataset.mode))
+$('#pause').onclick = () => setRunning(!running)
+$('#reset').onclick = () => start(sim.mode)
+$('#speed').onclick = () => {
+  speed = speed === 1 ? 2 : speed === 2 ? .5 : 1
+  $('#speed').textContent = speed+'×'
+}
+$('#traffic').oninput = e => { sim.base = Number(e.target.value); render() }
+$('#spike').onclick = () => { sim.spikeUntil = sim.spikeUntil > sim.now ? 0 : sim.now+5*hz; render() }
+$('#strategy').onchange = e => { sim.strategy = e.target.value; sim.resetWeights(); render() }
+let resume
+$('#guide').onclick = () => { resume = running; setRunning(false); $('#help').showModal() }
+$('#closeHelp').onclick = () => $('#help').close()
+$('#help').onclose = () => setRunning(resume)
+</script>
+<script>
+const stage = $('.stage')
+const wires = [...document.querySelectorAll('#wires path')]
+const canvas = $('#packets'), ctx = canvas.getContext('2d')
+const mobile = matchMedia('(max-width:740px)')
+const reduced = matchMedia('(prefers-reduced-motion:reduce)')
+let paths = []
+function layout() {
+  const rect = stage.getBoundingClientRect()
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(rect.width*scale)
+  canvas.height = Math.round(rect.height*scale)
+  ctx.setTransform(scale,0,0,scale,0,0)
+  function center(el) {
+    const box = el.getBoundingClientRect()
+    return [box.left-rect.left+box.width/2,box.top-rect.top+box.height/2]
+  }
+  const [x,y] = center($('.hub svg'))
+  wires[0].setAttribute('d',`M${center($('.clients svg'))}L${x} ${y}`)
+  cards.forEach(({card},i) => {
+    const [a,b] = center(card.querySelector('.machine'))
+    const mid = (x+a)/2
+    let path = `M${x} ${y} C${mid+28} ${y} ${mid-28} ${b} ${a} ${b}`
+    if (mobile.matches) {
+      const edge = rect.width*.91, fork = b-54
+      const end = Math.min(edge-10,a+12)
+      path = `M${x} ${y} H${edge-12} Q${edge} ${y} ${edge} ${y+12} V${fork-12} Q${edge} ${fork} ${edge-10} ${fork} H${end} Q${a} ${fork} ${a} ${fork+12} V${b}`
+    }
+    wires[i+1].setAttribute('d',path)
+  })
+  paths = wires.map(wire => {
+    const length = wire.getTotalLength()
+    return Array.from({length:301},(_,i) => wire.getPointAtLength(i*length/300))
+  })
+  draw()
+}
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  if (!paths.length || !sim) return
+  for (const route of sim.routes) {
+    const t = (sim.now-route.at)/hz
+    const out = t >= .4
+    if (out && !route.to && t > .65) continue
+    const path = out && route.to ? sim.servers.indexOf(route.to)+1 : 0
+    let progress = out ? route.to ? (t-.4)/.6 : .83 : t/.4
+    if (reduced.matches) progress = out ? .7 : .5
+    const {x,y} = paths[path][Math.round(progress*300)]
+    ctx.beginPath()
+    ctx.arc(x,y,mobile.matches?4:5,0,Math.PI*2)
+    ctx.fillStyle = route.rejected ? '#e44b55' : '#744beb'
+    ctx.fill()
+    ctx.lineWidth = 1.65
+    ctx.strokeStyle = 'white'
+    ctx.stroke()
+  }
+}
+let last = performance.now(), lastRender = 0
+function frame(time) {
+  if (running && !document.hidden) {
+    carry += Math.min(100,time-last)*speed*hz/1000
+    while (carry >= 1) {sim.step(); carry--}
+    if (time-lastRender > 80) { render(); lastRender = time }
+    draw()
+  }
+  last = time
+  requestAnimationFrame(frame)
+}
+start('free')
+new ResizeObserver(layout).observe(stage)
+layout()
+requestAnimationFrame(frame)
+</script>
+<script>
+const rules = {
+  round: ['Round robin','Give each online server one turn, then repeat. The balancer only needs a cursor marking where to start the next scan. It never looks at how long a request takes.',
+    'Use it when servers have similar speeds and requests cost about the same. Here B receives 4 req/s but can finish only 2. Its queue grows by about two every second.',
+    'The caller rotates the server indices before each choice. Returning the first index gives the next server its turn. The caller then moves the cursor one place past the winner.'],
+  least: ['Least outstanding requests','Count the unfinished requests on each server, including work in progress. Choose the smallest count. Completing a request reduces the count, so faster machines become available more often.',
+    'Useful when request durations vary. It adapts without knowing the speed of each server. A count alone cannot tell you whether the last job has a millisecond or a minute left.',
+    'Each queue holds finish times for jobs still in the system. Compare queue lengths in scan order. Only a strictly shorter queue replaces the current winner.'],
+  weighted: ['Weighted round robin','Give faster servers more turns. We use capacity as the weight. A, B and C have weights 6, 2 and 6, so their target shares are 6/14, 2/14 and 6/14. Over seven arrivals that gives three turns to A, one to B and three to C.',
+    'Use it when relative speeds are predictable. A stale weight can send too much work to a server that has slowed down. The scores track turns owed, independently of the actual queues.',
+    'This smooth weighted algorithm adds each weight to a running score, picks the highest score and subtracts the total weight from the winner. Keep those scores between requests to spread turns over time.']
+}
+function experiment(rule) {
+  const run = new Balancer('slow')
+  run.strategy = rule
+  const picks = [], attempts = [0,0,0]
+  const choose = run.choose.bind(run)
+  run.choose = () => {
+    const order = [0,1,2].map(n => (run.cursor+n)%3)
+    const counts = run.servers.map(s => s.queue.length)
+    const scores = run.servers.map(s => s.weight+s.capacity)
+    const winner = choose()
+    attempts[run.servers.indexOf(winner)]++
+    if (picks.length < 7) {
+      const names = order.map(i => run.servers[i].name).join(' → ')
+      let why = 'Scan order is '+names+'. The first online server gets this turn.'
+      if (rule === 'least') why = 'Unfinished jobs on A, B, C are ['+counts.join(', ')+']. The smallest count is '+Math.min(...counts)+'. Scan '+names+' and pick the first server with that count.'
+      if (rule === 'weighted') why = 'After adding weights, A, B, C score ['+scores.join(', ')+']. '+winner.name+' wins with '+Math.max(...scores)+' (scan '+names+'). Subtract 14 from '+winner.name+' and carry ['+run.servers.map(s => s.weight).join(', ')+'] forward.'
+      picks.push({name:winner.name,why})
+    }
+    return winner
+  }
+  for (let i=0;i<10*Balancer.hz;i++) run.step()
+  return {picks,attempts,lost:run.lost}
+}
+const examples = {}
+for (const key of Object.keys(rules)) {
+  const result = examples[key] = experiment(key)
+  const row = $('#measurements').insertRow()
+  for (const value of [rules[key][0],result.picks.map(p=>p.name).join(' '),...result.attempts,result.lost]) {
+    row.insertCell().textContent = value
+  }
+}
+const programs = {"Python": {"file": "balance.py", "source": "# A, B, C are online. One tick is 1/12 of a second.\nCAPACITY = [6, 2, 6]\n\n\ndef round_robin(order, queues, scores):\n    return order[0]\n\n\ndef least_requests(order, queues, scores):\n    # min keeps the first candidate on ties.\n    return min(order, key=lambda i: len(queues[i]))\n\n\ndef weighted_round_robin(order, queues, scores):\n    for i in order:\n        scores[i] += CAPACITY[i]\n    winner = max(order, key=lambda i: scores[i])\n    scores[winner] -= sum(CAPACITY)\n    return winner\n\n\ndef simulate(choose):\n    queues = [[], [], []]  # Scheduled finish times\n    scores = [0, 0, 0]\n    attempts = [0, 0, 0]\n    cursor = dropped = 0\n    trace = \"\"\n\n    for now in range(1, 121):\n        for q in queues:\n            while q and q[0] <= now:\n                q.pop(0)\n\n        order = [(cursor + offset) % 3 for offset in range(3)]\n        i = choose(order, queues, scores)\n        cursor = (i + 1) % 3\n        attempts[i] += 1\n        if now <= 7:\n            trace += \"ABC\"[i]\n\n        q = queues[i]\n        if len(q) == 7:  # One processing and six waiting\n            dropped += 1\n            continue\n        start = q[-1] if q else now\n        q.append(start + 12 // CAPACITY[i])\n\n    print(choose.__name__, trace, attempts, \"dropped\", dropped)\n\n\nfor policy in (round_robin, least_requests, weighted_round_robin):\n    simulate(policy)\n", "command": "python3 balance.py", "note": "Python 3 uses min and max with a key function. Both keep the first match when scores tie.", "parts": {"round": "\ndef round_robin(order, queues, scores):\n    return order[0]", "least": "\ndef least_requests(order, queues, scores):\n    # min keeps the first candidate on ties.\n    return min(order, key=lambda i: len(queues[i]))", "weighted": "\ndef weighted_round_robin(order, queues, scores):\n    for i in order:\n        scores[i] += CAPACITY[i]\n    winner = max(order, key=lambda i: scores[i])\n    scores[winner] -= sum(CAPACITY)\n    return winner"}}, "Node.js": {"file": "balance.js", "source": "// A, B, C are online. One tick is 1/12 of a second.\nconst capacity = [6, 2, 6]\n\nfunction roundRobin(order) {\n  return order[0]\n}\n\nfunction leastRequests(order, queues) {\n  // A strict comparison preserves rotation on ties.\n  let winner = order[0]\n  for (const i of order) {\n    if (queues[i].length < queues[winner].length) winner = i\n  }\n  return winner\n}\n\nfunction weightedRoundRobin(order, queues, scores) {\n  let total = 0\n  for (const i of order) {\n    scores[i] += capacity[i]\n    total += capacity[i]\n  }\n  let winner = order[0]\n  for (const i of order) {\n    if (scores[i] > scores[winner]) winner = i\n  }\n  scores[winner] -= total\n  return winner\n}\n\nfunction simulate(choose) {\n  const queues = [[], [], []] // Scheduled finish times\n  const scores = [0, 0, 0]\n  const attempts = [0, 0, 0]\n  let cursor = 0, dropped = 0, trace = \"\"\n\n  for (let now = 1; now <= 120; now++) {\n    for (const q of queues) {\n      while (q.length && q[0] <= now) q.shift()\n    }\n    const order = [0, 1, 2].map(n => (cursor + n) % 3)\n    const i = choose(order, queues, scores)\n    cursor = (i + 1) % 3\n    attempts[i]++\n    if (now <= 7) trace += \"ABC\"[i]\n\n    const q = queues[i]\n    if (q.length === 7) { // One processing and six waiting\n      dropped++\n      continue\n    }\n    const start = q.at(-1) ?? now\n    q.push(start + 12 / capacity[i])\n  }\n  console.log(choose.name, trace, attempts, \"dropped\", dropped)\n}\n\nfor (const policy of [roundRobin, leastRequests, weightedRoundRobin]) {\n  simulate(policy)\n}\n", "command": "node balance.js", "note": "Node.js 18+ uses arrays for the queues. The final scheduled time comes from at(-1). An empty queue falls back to the current tick.", "parts": {"round": "function roundRobin(order) {\n  return order[0]\n}", "least": "function leastRequests(order, queues) {\n  // A strict comparison preserves rotation on ties.\n  let winner = order[0]\n  for (const i of order) {\n    if (queues[i].length < queues[winner].length) winner = i\n  }\n  return winner\n}", "weighted": "function weightedRoundRobin(order, queues, scores) {\n  let total = 0\n  for (const i of order) {\n    scores[i] += capacity[i]\n    total += capacity[i]\n  }\n  let winner = order[0]\n  for (const i of order) {\n    if (scores[i] > scores[winner]) winner = i\n  }\n  scores[winner] -= total\n  return winner\n}"}}, "Go": {"file": "balance.go", "source": "package main\n\nimport \"fmt\"\n\n// A, B, C are online. One tick is 1/12 of a second.\nvar capacity = [3]int{6, 2, 6}\n\ntype Pool struct {\n\tqueues [3][]int // Scheduled finish times\n\tscores [3]int\n}\n\nfunc (p *Pool) roundRobin(order [3]int) int {\n\treturn order[0]\n}\n\nfunc (p *Pool) leastRequests(order [3]int) int {\n\twinner := order[0]\n\tfor _, i := range order {\n\t\tif len(p.queues[i]) < len(p.queues[winner]) {\n\t\t\twinner = i\n\t\t}\n\t}\n\treturn winner\n}\n\nfunc (p *Pool) weightedRoundRobin(order [3]int) int {\n\ttotal := 0\n\tfor _, i := range order {\n\t\tp.scores[i] += capacity[i]\n\t\ttotal += capacity[i]\n\t}\n\twinner := order[0]\n\tfor _, i := range order {\n\t\tif p.scores[i] > p.scores[winner] {\n\t\t\twinner = i\n\t\t}\n\t}\n\tp.scores[winner] -= total\n\treturn winner\n}\n\nfunc simulate(name string, choose func(*Pool, [3]int) int) {\n\tvar p Pool\n\tvar attempts [3]int\n\tcursor, dropped, trace := 0, 0, \"\"\n\tfor now := 1; now <= 120; now++ {\n\t\tfor j, q := range p.queues {\n\t\t\tfor len(q) > 0 && q[0] <= now {\n\t\t\t\tq = q[1:]\n\t\t\t}\n\t\t\tp.queues[j] = q\n\t\t}\n\t\torder := [3]int{cursor, (cursor + 1) % 3, (cursor + 2) % 3}\n\t\ti := choose(&p, order)\n\t\tcursor = (i + 1) % 3\n\t\tattempts[i]++\n\t\tif now <= 7 {\n\t\t\ttrace += string(\"ABC\"[i])\n\t\t}\n\n\t\tq := p.queues[i]\n\t\tif len(q) == 7 { // One processing and six waiting\n\t\t\tdropped++\n\t\t\tcontinue\n\t\t}\n\t\tstart := now\n\t\tif len(q) > 0 {\n\t\t\tstart = q[len(q)-1]\n\t\t}\n\t\tp.queues[i] = append(q, start+12/capacity[i])\n\t}\n\tfmt.Println(name, trace, attempts, \"dropped\", dropped)\n}\n\nfunc main() {\n\tsimulate(\"round\", (*Pool).roundRobin)\n\tsimulate(\"least\", (*Pool).leastRequests)\n\tsimulate(\"weighted\", (*Pool).weightedRoundRobin)\n}\n", "command": "go run balance.go", "note": "Go passes a pointer to the pool so each choice can update its scores. Slicing the queue removes completed work.", "parts": {"round": "func (p *Pool) roundRobin(order [3]int) int {\n\treturn order[0]\n}", "least": "func (p *Pool) leastRequests(order [3]int) int {\n\twinner := order[0]\n\tfor _, i := range order {\n\t\tif len(p.queues[i]) < len(p.queues[winner]) {\n\t\t\twinner = i\n\t\t}\n\t}\n\treturn winner\n}", "weighted": "func (p *Pool) weightedRoundRobin(order [3]int) int {\n\ttotal := 0\n\tfor _, i := range order {\n\t\tp.scores[i] += capacity[i]\n\t\ttotal += capacity[i]\n\t}\n\twinner := order[0]\n\tfor _, i := range order {\n\t\tif p.scores[i] > p.scores[winner] {\n\t\t\twinner = i\n\t\t}\n\t}\n\tp.scores[winner] -= total\n\treturn winner\n}"}}, "Rust": {"file": "balance.rs", "source": "use std::collections::VecDeque;\n\n// A, B, C are online. One tick is 1/12 of a second.\nconst CAPACITY: [i32; 3] = [6, 2, 6];\n\n#[derive(Default)]\nstruct Pool {\n    queues: [VecDeque<i32>; 3], // Scheduled finish times\n    scores: [i32; 3],\n}\n\nimpl Pool {\n    fn round_robin(&mut self, order: [usize; 3]) -> usize {\n        order[0]\n    }\n\n    fn least_requests(&mut self, order: [usize; 3]) -> usize {\n        let mut winner = order[0];\n        for i in order {\n            if self.queues[i].len() < self.queues[winner].len() {\n                winner = i;\n            }\n        }\n        winner\n    }\n\n    fn weighted_round_robin(&mut self, order: [usize; 3]) -> usize {\n        let mut total = 0;\n        for i in order {\n            self.scores[i] += CAPACITY[i];\n            total += CAPACITY[i];\n        }\n        let mut winner = order[0];\n        for i in order {\n            if self.scores[i] > self.scores[winner] {\n                winner = i;\n            }\n        }\n        self.scores[winner] -= total;\n        winner\n    }\n}\n\nfn simulate(name: &str, choose: fn(&mut Pool, [usize; 3]) -> usize) {\n    let mut pool = Pool::default();\n    let mut attempts = [0; 3];\n    let (mut cursor, mut dropped) = (0, 0);\n    let mut trace = String::new();\n\n    for now in 1..=120 {\n        for q in &mut pool.queues {\n            while q.front().is_some_and(|&end| end <= now) {\n                q.pop_front();\n            }\n        }\n        let order = [cursor, (cursor + 1) % 3, (cursor + 2) % 3];\n        let i = choose(&mut pool, order);\n        cursor = (i + 1) % 3;\n        attempts[i] += 1;\n        if now <= 7 {\n            trace.push(['A', 'B', 'C'][i]);\n        }\n\n        let q = &mut pool.queues[i];\n        if q.len() == 7 {\n            // One processing and six waiting\n            dropped += 1;\n            continue;\n        }\n        let start = q.back().copied().unwrap_or(now);\n        q.push_back(start + 12 / CAPACITY[i]);\n    }\n    println!(\"{name} {trace} {attempts:?} dropped {dropped}\");\n}\n\nfn main() {\n    simulate(\"round\", Pool::round_robin);\n    simulate(\"least\", Pool::least_requests);\n    simulate(\"weighted\", Pool::weighted_round_robin);\n}\n", "command": "rustc balance.rs -o balance && ./balance", "note": "Rust 1.70+ uses VecDeque to remove finished jobs from the front. A mutable pool reference keeps scores between choices.", "parts": {"round": "fn round_robin(&mut self, order: [usize; 3]) -> usize {\n    order[0]\n}", "least": "fn least_requests(&mut self, order: [usize; 3]) -> usize {\n    let mut winner = order[0];\n    for i in order {\n        if self.queues[i].len() < self.queues[winner].len() {\n            winner = i;\n        }\n    }\n    winner\n}", "weighted": "fn weighted_round_robin(&mut self, order: [usize; 3]) -> usize {\n    let mut total = 0;\n    for i in order {\n        self.scores[i] += CAPACITY[i];\n        total += CAPACITY[i];\n    }\n    let mut winner = order[0];\n    for i in order {\n        if self.scores[i] > self.scores[winner] {\n            winner = i;\n        }\n    }\n    self.scores[winner] -= total;\n    winner\n}"}}}
+let rule = 'round', language = 'Python'
+function paint(target,source) {
+  const el = $(target)
+  el.replaceChildren()
+  const pattern = /(\/\/[^\n]*|# [^\n]*|\b(?:def|return|if|for|in|while|let|mut|var|func|const|fn|function|continue|impl|struct|type|range|use|import|package|else|of)\b)/g
+  for (const [index,token] of source.split(pattern).entries()) {
+    if (index%2 === 0) el.append(token)
+    else {
+      const part = document.createElement('span')
+      part.className = /^[#\/]/.test(token) ? 'comment' : 'keyword'
+      part.textContent = token
+      el.append(part)
+    }
+  }
+  el.scrollTop = el.scrollLeft = 0
+}
+function updateCode() {
+  const program = programs[language]
+  document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.language === language))
+  paint('#snippet',program.parts[rule])
+  paint('#program',program.source)
+  $('#saveCode').textContent = 'Save '+program.file
+  $('#command').textContent = program.command
+  $('#languageNote').textContent = program.note
+}
+for (const group of document.querySelectorAll('.languages')) {
+  for (const name of Object.keys(programs)) {
+    const b = document.createElement('button')
+    b.dataset.language = b.textContent = name
+    b.onclick = () => {language = name; updateCode()}
+    group.append(b)
+  }
+}
+function study(key) {
+  rule = key
+  document.querySelectorAll('[data-rule]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rule === key))
+  const [title,text,tradeoff,read] = rules[key]
+  $('#ruleTitle').textContent = title
+  $('#ruleText').textContent = text
+  $('#tradeoff').innerHTML = '<strong>When to use it.</strong> '+tradeoff
+  $('#readCode').textContent = read
+  $('#decisions').replaceChildren()
+  examples[rule].picks.forEach(({name,why},i) => {
+    const b = document.createElement('button')
+    b.innerHTML = '<small>#'+(i+1)+'</small>'+name
+    b.onclick = () => {
+      for (const other of $('#decisions').children) other.setAttribute('aria-pressed',b === other)
+      $('#reason').innerHTML = '<strong>Request '+(i+1)+' goes to '+name+'.</strong> '+why
+    }
+    $('#decisions').append(b)
+  })
+  $('#decisions').firstChild.click()
+  updateCode()
+}
+document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>study(b.dataset.rule))
+$('#tryRule').onclick = () => {
+  start('slow')
+  $('#strategy').value = rule
+  $('#strategy').onchange({target:$('#strategy')})
+  $('#lab').scrollIntoView()
+}
+$('#saveCode').onclick = () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([programs[language].source],{type:'text/plain'}))
+  link.download = programs[language].file
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('#copyCode').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(programs[language].source)
+    $('#copyCode').textContent = 'Copied'
+  } catch {
+    const range = document.createRange()
+    range.selectNodeContents($('#program'))
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+    $('#copyCode').textContent = 'Press ⌘C or Ctrl+C'
+  }
+  setTimeout(()=>$('#copyCode').textContent='Copy code',2500)
+}
+study('round')
+</script>
+<script src="./request-tour.js"></script>
+<script>
+requestTour({
+  name: 'load balancer',
+  intro: 'All three servers are idle. Add a user or choose anyone to send GET /reports/17.',
+  create(strategy) {
+    const model = new Balancer('slow')
+    model.base = 0
+    model.strategy = strategy
+    return model
+  },
+  render(model,servers) {
+    servers.innerHTML = model.servers.map(s => `<div class="endpoint">
+      <svg width="58" height="54" aria-hidden="true"><use href="#rack"/></svg>
+      <div><b>Server ${s.name}</b><small>${s.capacity} req/s</small><small>${s.queue.length} unfinished</small></div>
+      </div>`).join('')
+  },
+  prepare(model,index,users,renderServers) {
+    // Advance to the next arrival, then hold the pre-dispatch state on screen.
+    for (let tick=0;tick<Balancer.hz/12;tick++) model.step()
+    renderServers()
+    const scan = [0,1,2].map(n => model.servers[(model.cursor+n)%3].name)
+    const counts = model.servers.map(s=>s.queue.length)
+    const scores = model.servers.map(s=>s.weight+s.capacity)
+    const weights = model.servers.map(s=>s.capacity)
+    model.send()
+    const {to,rejected} = model.routes.at(-1)
+    const dest = model.servers.indexOf(to)
+    const next = model.servers[model.cursor].name
+    const tie = 'Scan '+scan.join(' → ')+'. '+to.name+' is the first tied server in that order.'
+    const questions = {
+      round:[
+        ['Which servers can take a turn?',model.servers.map(()=> 'Online'),'A, B and C are all online. Round robin gives each one turn, even though B processes only two requests per second.'],
+        ['Whose turn is it?',model.servers.map(s=>['First','Second','Third'][scan.indexOf(s.name)]), (model.sent===1?'The rotation starts at A.':'The previous turn went to '+scan[2]+'.')+' Choose '+to.name+' and move the next turn to '+next+'.']
+      ],
+      least:[
+        ['How many jobs are still unfinished?',counts.map(n=>n===1 ? '1 job' : n+' jobs'),'Count the job being processed and any waiting jobs. A and C finish a job in two arrival intervals. B needs six.'],
+        ['Which server has the fewest jobs?',counts.map(n=>n===1 ? '1 job' : n+' jobs'),counts.filter(n=>n===counts[dest]).length>1 ? 'There’s a tie at '+counts[dest]+'. '+tie : to.name+' alone has the smallest count. Sending this request there brings its count to '+(counts[dest]+1)+'.']
+      ],
+      weighted:[
+        ['How much credit does each server get?',weights.map((n,i)=>(scores[i]-n)+' + '+n+' = '+scores[i]),'Add each server’s weight to its saved score. Here the weights match capacity, so A and C gain six points each and B gains two.'],
+        ['Who has the highest score?',scores.map(n=>'Score '+n),(scores.filter(n=>n===scores[dest]).length>1 ? tie : to.name+' leads with '+scores[dest]+'.')+' Subtract the total weight of '+model.capacity+' from '+to.name+'. The next round starts at ['+model.servers.map(s=>s.weight).join(', ')+'].']
+      ]
+    }
+    return {index,dest,rejected,questions:questions[model.strategy],id:model.sent,user:users[index][0],server:to.name}
+  }
+})
+</script>
+</body>
+</html>

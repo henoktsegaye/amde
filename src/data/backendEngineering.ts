@@ -1204,6 +1204,7 @@ export const backendEngineering: Subject = {
                   blocks: [
                     { type: 'text', body: "A token bucket refills at a set rate up to a fixed capacity. Each admitted request consumes tokens. Capacity controls the permitted burst and refill rate controls sustained traffic." },
                     { type: 'example', title: 'In practice', body: "A full bucket of 20 tokens can admit 20 unit-cost requests immediately. At five tokens per second, one second later it can admit five more if no requests intervened." },
+                    { type: 'reading-link', title: 'Open the rate limiter simulation · Send requests, trigger a 429 and refill the bucket', href: '/simulations/rate-limiting.html' },
                   ],
                 },
                 // anchor: lib/async_pool_manager.py semaphore (bounded queue = backpressure)

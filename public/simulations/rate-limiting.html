@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate limiting · Amde interactive lesson</title>
+<link rel="stylesheet" href="./simulation.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14m9-14v14"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+  <symbol id="switchIcon" viewBox="0 0 24 24"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></symbol>
+  <symbol id="cycle" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 4m0-6v6h-6m6 4a9 9 0 0 1-15 6l-3-4m0 6v-6h6"/></symbol>
+  <symbol id="flash" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-1 8 10-13h-8z"/></symbol>
+  <symbol id="sentIcon" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-8zM11 13 21 3"/></symbol>
+  <symbol id="okIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="failIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2m-8 8 3-4"/><circle cx="12" cy="13.5" r="8.5"/></symbol>
+  <linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#f5f6fe"/><stop offset="1" stop-color="#b6bbd0"/></linearGradient>
+  <linearGradient id="face"><stop stop-color="#545975"/><stop offset="1" stop-color="#282b44"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#878da7"/><stop offset="1" stop-color="#646981"/></linearGradient>
+  <linearGradient id="violet" x2=".8" y2="1"><stop stop-color="#a78dff"/><stop offset=".5" stop-color="#8561ff"/><stop offset="1" stop-color="#5d37d6"/></linearGradient>
+  <linearGradient id="lip"><stop stop-color="#6747dc"/><stop offset=".5" stop-color="#5430c3"/><stop offset=".51" stop-color="#4822b0"/><stop offset="1" stop-color="#7151de"/></linearGradient>
+  <radialGradient id="shine" cx=".25" cy=".12" r=".95"><stop stop-color="white" stop-opacity=".57"/><stop offset=".53" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#292061" stop-opacity=".24"/></radialGradient>
+  <g id="unit">
+    <path fill="url(#metal)" stroke="#aeb2c4" d="M4 15 27 2q3-2 7-1l46 9q3 1 3 4v10L59 38 4 29Z"/>
+    <path fill="url(#edge)" d="m57 25 26-13v12q0 2-3 4L57 40Z"/>
+    <path fill="url(#face)" stroke="#262941" d="M3 18q0-4 5-3l47 9q4 1 4 4v9q0 4-4 3L7 31q-4-1-4-4Z"/>
+    <g transform="matrix(1 .19 0 1 9 19)">
+      <rect width="25" height="7" y="1" rx="2" fill="#202338"/>
+      <path d="M4 3v3m4-3v3m4-3v3m4-3v3m4-3v3" stroke="#737c9a" stroke-linecap="round"/>
+      <circle cx="37" cy="5" r="1.8" fill="#9facc6"/><circle cx="44" cy="5" r="2.3" fill="var(--bulb)"/>
+    </g>
+    <path d="m66 27 11-6m-11 10 11-6" stroke="#4e536e" stroke-linecap="round" stroke-width="1.5"/>
+  </g>
+  <symbol id="rack" viewBox="0 0 86 79">
+    <use href="#unit" y="36"/><use href="#unit" y="18"/><use href="#unit"/>
+    <path d="m31 7 20 4m-24-2 20 4m-24-2 20 4" stroke="#9299b3" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <g id="person">
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="currentColor"/>
+    <path d="M-21 24Q-21 6 0 6T21 24C21 39-21 39-21 24" fill="url(#shine)"/>
+    <ellipse cy="10" rx="11" ry="5" fill="#34276c" opacity=".22"/>
+    <circle r="13.5" cy="-2" fill="currentColor"/><circle cy="-2" r="13.5" fill="url(#shine)"/>
+  </g>
+  <g id="tile">
+    <path d="M4 30h108v11q0 4-5 7L65 70q-7 4-14 0L9 48q-5-3-5-7Z" fill="url(#lip)"/>
+    <path d="M9 24 51 3q7-4 14 0l42 21q10 6 0 12L65 58q-7 4-14 0L9 36q-10-6 0-12Z" fill="url(#violet)" stroke="#b39bff" stroke-width="1.5"/>
+  </g>
+</defs>
+</svg>
+<header><nav class="wrap">
+  <div class="crumbs">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#18181b"/><path d="M8 12 11 7 14 12V24H8Z" fill="#bcb5f1"/><path d="M18 12 21 7 24 12V24H18Z" fill="#fcefc0"/></svg>
+    <span class="brand">Amde</span><i class="divider"></i>Backend Engineering
+  </div>
+    <a href="./load-balancing.html">Load balancing →</a>
+</nav></header>
+<main class="wrap">
+  <section class="lead">
+    <h1>Rate limiting</h1>
+    <p><strong>A rate limiter decides whether a request can go through right now.</strong> Imagine a report endpoint that gets expensive when somebody keeps refreshing it. A limiter at the gateway can stop excess requests before they reach the report server.</p>
+  </section>
+  <section id="tour">
+    <h2>Simulation animation</h2>
+    <p>Click Maya four times without advancing the clock. Watch the limiter spend her allowance, then try Noah.</p>
+    <div class="panel">
+      <div class="tourTools">
+        <label for="tourRule">Limit rule</label>
+        <select id="tourRule" aria-label="Limit rule">
+          <option value="token">Token bucket</option>
+          <option value="fixed">Fixed window</option>
+          <option value="sliding">Sliding window log</option>
+        </select>
+        <select id="scope" data-lock aria-label="Limit scope"><option value="user">Per user</option><option value="shared">Shared by everyone</option></select>
+        <button id="addUser">＋ Add user</button>
+        <button id="tourReset"><svg class="ico"><use href="#resetIcon"/></svg>Reset</button>
+      </div>
+      <div class="clockbar">
+        <strong id="clock">0 s</strong>
+        <button data-lock data-seconds="1">+1 s</button><button data-lock data-seconds="3">+3 s</button>
+        <span id="limitText"></span>
+        <label><input data-lock id="quick" type="checkbox"> Instant mode</label>
+      </div>
+      <div class="tourScene">
+        <div id="tourMap">
+          <svg id="tourLines" aria-hidden="true"></svg>
+          <div id="senders"></div>
+          <div id="tourHub" aria-hidden="true">
+        <svg width="118" height="98" viewBox="0 0 116 98" aria-hidden="true">
+          <use href="#tile" y="22"/><use href="#tile" y="2"/>
+          <g stroke="white" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1 .51 -1 .51 58 32)">
+            <path d="M-19 0h37m-28 0q8 0 8-8t8-8h9M-10 0q8 0 8 8t8 8h9"/>
+            <path d="m11-21 5 5-5 5m3 6 5 5-5 5m-3 6 5 5-5 5"/>
+          </g>
+          <path d="m17 66 15 8" stroke="#c8baff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <strong>Rate limiter</strong></div>
+          <div id="destinations"></div>
+          <span id="tourParcel" hidden></span>
+        </div>
+        <div id="tourQ" hidden aria-live="polite">
+          <span class="eyebrow"></span>
+          <h3></h3>
+          <div id="tourCompare"></div>
+          <p></p>
+        </div>
+      </div>
+      <div id="tourProgress"><div></div></div>
+      <div class="tourFoot">
+        <div aria-live="polite"><strong id="tourTitle"></strong><p id="tourStatus"></p></div>
+        <div class="actions" hidden><button id="tourPause">Pause</button><button id="tourNext" class="primary">Next →</button></div>
+      </div>
+      <div id="tourLog"></div>
+    </div>
+    <p class="small">Only the clock buttons advance simulated time. Instant mode skips the animation for quick bursts. Changing the rule or scope starts a new run.</p>
+  </section>
+  <div class="lesson">
+    <section>
+      <span class="eyebrow">Read the decision</span>
+      <h2>Why did the fourth request come back?</h2>
+      <p>The gateway checks a key before it forwards a request. With a separate key per user, Maya can exhaust her own allowance while Noah still has three requests left. With one shared key, either person can spend everyone’s allowance.</p>
+      <p>Each accepted request costs one unit. A rejected request returns <strong>HTTP 429 Too Many Requests</strong> to the sender. In this model the response includes a <code>Retry-After</code> delay in seconds. Another caller could take the newly available slot first.</p>
+    </section>
+    <section>
+      <span class="eyebrow">Compare rules</span>
+      <h2>Same average rate, different bursts</h2>
+      <p>All three examples allow a long-run average of one request per second per key. Try spending all three requests at time 2 s, then advance to 3 s. Predict how many requests you can send now.</p>
+      <details><summary>Token bucket · What refills?</summary><p>The bucket holds three tokens and refills by one each second, up to three. At 3 s only one token has returned. Idle time can build up a short burst. In the course’s larger example, capacity is 20 and the refill rate is five per second.</p></details>
+      <details><summary>Fixed window · What happens at a boundary?</summary><p>The first window runs from 0 up to but excluding 3 s. At 3 s a fresh window starts with three slots, so six requests can pass across two adjacent seconds. The counter needs only a window identifier and a count per key.</p></details>
+      <details><summary>Sliding window log · Which timestamps still count?</summary><p>At 3 s the limiter counts accepted requests after 0 s through 3 s, including all three at 2 s. None can pass yet. They expire together at 5 s. Keeping timestamps costs more memory than keeping a single counter.</p></details>
+      <p class="aside"><strong>Try a shared limit.</strong> Reset the run, select Shared by everyone, spend three slots as Maya, then send as Noah. A shared limit protects the service as a whole, but a busy caller can consume everyone’s allowance.</p>
+    </section>
+    <section>
+      <h2>From the animation to a real service</h2>
+      <p>In the demo, all decisions use a single clock and one in-memory store. Across multiple gateways, independently enforced local limits can admit more traffic than intended. For one strict global limit, coordinate the check and update atomically for each key. Expire idle keys when doing so can no longer change the result.</p>
+      <p>Rate limiting controls arrivals. A separate concurrency limit can protect a server when each job takes a long time. Once a request passes the limiter, a <a href="./load-balancing.html#tour">load balancer can choose the server</a>.</p>
+      <a href="#tour">Run another experiment ↑</a>
+    </section>
+  </div>
+</main>
+<script src="./request-tour.js"></script>
+<script>
+class Limiter {
+  constructor(rule,shared) {
+    this.rule=rule
+    this.shared=shared
+    this.now=this.sent=this.allowed=0
+    this.keys=new Map()
+  }
+  inspect(user) {
+    const key=this.shared ? 'everyone' : user
+    const previous=this.keys.get(key) ?? {at:0,left:3,times:[]}
+    const elapsed=this.now-previous.at
+    if (this.rule==='token') {
+      const left=Math.min(3,previous.left+elapsed)
+      return {key,left,wait:1,question:'How many tokens are available?',
+        detail:previous.left+' saved + '+elapsed+' seconds × 1 token/s, capped at 3. Each request costs one token.'}
+    }
+    if (this.rule==='fixed') {
+      const start=this.now-this.now%3
+      const left=previous.at<start ? 3 : previous.left
+      return {key,left,wait:start+3-this.now,question:'Which window contains this request?',
+        detail:'This window runs from '+start+' s up to '+(start+3)+' s, excluding the end. '+(3-left)+' of its three slots have been used.'}
+    }
+    const times=previous.times.filter(t=>t>this.now-3)
+    return {key,times,left:3-times.length,wait:times.length ? times[0]+3-this.now : 0,
+      question:'Which accepted requests still count?',
+      detail:times.length ? 'Accepted at '+times.map(t=>t+' s').join(', ')+'. Each entry expires exactly three seconds after admission.' : 'No accepted requests remain in the last three seconds. All three slots are available.'}
+  }
+  send(user) {
+    const check=this.inspect(user)
+    this.sent++
+    if (check.left>0) {
+      this.allowed++
+      this.keys.set(check.key,{at:this.now,left:check.left-1,times:[...(check.times ?? []),this.now]})
+    }
+    return check
+  }
+}
+</script>
+<script>
+const scope=document.querySelector('#scope')
+const descriptions={token:'3 tokens · +1 per second', fixed:'3 requests per 3-second window', sliding:'3 requests in the last 3 seconds'}
+requestTour({
+  name:'rate limiter',
+  intro:'Choose a user. The first three requests can pass at time 0.',
+  create:rule=>new Limiter(rule,scope.value==='shared'),
+  quick:()=>document.querySelector('#quick').checked,
+  button:(model,index)=>'Send · '+model.inspect(index).left+' left',
+  bind({reset,advance}) {
+    scope.onchange=reset
+    for (const button of document.querySelectorAll('[data-seconds]')) {
+      button.onclick=()=>advance(Number(button.dataset.seconds))
+    }
+  },
+  render(model,servers) {
+    document.querySelector('#clock').textContent='Time '+model.now+' s'
+    document.querySelector('#limitText').textContent=descriptions[model.rule]
+    servers.innerHTML=`<div class="endpoint">
+      <svg width="58" height="54" aria-hidden="true"><use href="#rack"/></svg>
+      <div><b>Report API</b><small>${model.allowed} admitted</small><small>${model.sent-model.allowed} blocked upstream</small></div>
+    </div>`
+  },
+  prepare(model,index,users) {
+    const user=users[index][0]
+    const {left,wait,question,detail}=model.send(index)
+    const rejected=left===0
+    const owner=model.shared?'Everyone':user
+    const unit=model.rule==='token'?'token':'slot'
+    const result=rejected?'429':'Allow'
+    const answer=rejected
+      ? 'No '+unit+'s remain. Return HTTP 429 with Retry-After: '+wait+'. The report server never receives this request.'
+      : 'Spend one '+unit+' and forward the request. '+(left-1)+' of 3 remain for '+(model.shared?'the whole group':user)+'.'
+    return {
+      index,user,id:model.sent,dest:0,highlight:2,rejected,returning:rejected,
+      forward:rejected?'Sending HTTP 429 back to '+user+'…':'Forwarding the request to the report API…',
+      badge:'#'+model.sent+' '+user+' · '+result+' at '+model.now+' s',
+      summary:['#'+model.sent+' · '+user+(rejected?' ← 429 Too Many Requests':' → Report API'),answer],
+      labels:[['Key','Time','Available'],['Before','Cost','Decision']],
+      questions:[
+        [question,[owner,model.now+' s',left+' / 3'],detail],
+        ['Can this request pass?',[left,1,result],answer]
+      ]
+    }
+  }
+})
+</script>
+</body>
+</html>
