@@ -1,3 +1,5 @@
+import { investingOpening, investingProject } from './introductions/investing.ts'
+import { introduce } from './introductions/chapter.ts'
 import { investingCases } from './practice/investing.ts'
 import { withPractice } from './practice/expand.ts'
 import type { Block, Node, Section, Subject } from './content'
@@ -193,4 +195,4 @@ const investingBase: Subject = {
   nodes: [money, business, valuation, strategy],
 }
 
-export const investing = withPractice(investingBase, investingCases)
+export const investing = introduce(withPractice(investingBase, investingCases), investingOpening, investingProject)

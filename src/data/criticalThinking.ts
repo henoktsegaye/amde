@@ -1,3 +1,10 @@
+import { project, capstone } from './critical/applications'
+import { problem, choice } from './critical/decisions'
+import { evidence, numbers } from './critical/evidence'
+import { habits, reasoning } from './critical/reasoning'
+import { fallacies, repair } from './critical/fallacies'
+import { attention, judgmentBias } from './critical/bias'
+import { argumentIntroduction, criticalFoundations } from './criticalFoundations'
 import { criticalPractice } from './criticalPractice'
 import type { Block, Question, Section, Subject } from './content'
 
@@ -13,11 +20,15 @@ function concept({ id, title, lessonTitle, screenTitle, blocks, questions }: {
   const sectionId = `ct-${id}`
   const lessonId = `${sectionId}-lesson`
   const screenId = `${sectionId}-case`
+  const practice = criticalPractice(id)
+  const last = practice[practice.length - 1]
+  last.blocks.push(...blocks.filter(block => block.type === 'reading-link'))
+  const introduction = blocks.filter(block => block.type !== 'reading-link')
   return {
     id: sectionId, title,
     lessons: [{
       id: lessonId, title: lessonTitle, minutes: 8,
-      screens: [{ id: screenId, title: screenTitle, blocks }, ...criticalPractice(id)],
+      screens: [{ id: screenId, title: screenTitle, blocks: introduction }, ...practice],
     }],
     quiz: {
       id: `${sectionId}-quiz`,
@@ -33,29 +44,32 @@ export const criticalThinking: Subject = {
   title: 'Critical Thinking',
   accent: '#92400E',
   tint: 'rgba(146,64,14,0.12)',
-  description: 'Evaluate arguments, trace evidence, and decide what a set of numbers can tell you.',
+  description: 'Learn how to judge a claim, weigh the evidence and explain what would change your mind.',
   nodes: [
+    { ...criticalFoundations, sections: [...criticalFoundations.sections, habits] },
     {
-      id: 'ct-arguments', title: 'Examine an argument', prereqs: [],
+      id: 'ct-arguments', title: 'Arguments and reasoning', prereqs: [criticalFoundations.id],
       sections: [
+        argumentIntroduction,
         concept({
           id: 'premises', title: 'Premises and conclusions',
           lessonTitle: 'Find the claim you are being asked to accept',
           screenTitle: 'What supports the recommendation?',
           blocks: [
+            { type: 'text', body: 'You can now recognize an argument. To evaluate it, first separate the conclusion, the claim someone wants you to accept, from each premise, a reason they give you for accepting it. Start with a proposal small enough to fit on a receipt.' },
             { type: 'example', title: 'A request from support', body: '"Let\'s put the refund link on the receipt. Half of last week\'s support emails asked where to request a refund." Which sentence would you need to defend if someone asked "Why?"' },
-            { type: 'example', title: 'A hiring recommendation', body: '"We should hire the candidate who worked at a startup -- she\'s clearly adaptable." Which part is the recommendation, and which part is the reason given for it? Could you accept the reason while still questioning the recommendation?' },
-            { type: 'text', body: 'The conclusion is the claim the speaker wants you to accept. A premise is a reason offered in its support. Try joining the two with "because." The conclusion can come first, and identifying a premise leaves open whether it is accurate or persuasive. Conclusion indicators include therefore, so, and thus. Premise indicators include because, since, and given that -- spotting these words speeds up the search.' },
+            { type: 'text', body: 'Words like “therefore” and “so” often introduce a conclusion. “Since” and “because” often introduce a premise. Treat these words as clues. In “We have offered refunds since June,” the word “since” tells you when something started. In the support request there is no connecting word at all. Try supplying one yourself.' },
             { type: 'callout', body: 'The quickest test: ask "Why?" of each sentence. If a sentence is meant to answer that question, it is a premise. If it is what "Why?" was asked about in the first place, it is the conclusion.' },
             { type: 'steps', items: [
               { title: 'Find the main claim', body: 'Ask: what is the speaker trying to convince me to believe or do? That is the conclusion. Write it in one sentence.' },
               { title: 'Find the support', body: 'Ask: what reasons are given for it? Each reason is a premise. There may be more than one.' },
               { title: 'Join them with "because"', body: 'Read your conclusion, write "because," then write the premise. If the sentence sounds right, you have the structure. If it sounds odd, check whether you have the two roles reversed.' },
-              { title: 'Evaluate each piece separately', body: 'A premise can be accurate but not strong enough to support the conclusion. The conclusion might follow even from a weaker premise. Keep the two questions -- is this true? and does this follow? -- separate.' },
+              { title: 'Evaluate each piece separately', body: 'A premise can be accurate but not strong enough to support the conclusion. First ask whether the email count is correct. Then ask how it supports a particular location for the link.' },
             ] },
-            { type: 'compare', left: { title: 'Premise', points: ['Half of last week\'s emails asked where to request a refund.', 'This can be tested by counting and classifying email topics.', 'Even if true, it supports improving discoverability -- not necessarily a receipt link.'] }, right: { title: 'Conclusion', points: ['Put the refund link on the receipt.', 'This is the action being recommended.', 'Customers may look on the order page instead, so location is still open.'] } },
+            { type: 'compare', left: { title: 'Premise', points: ['Half of last week\'s emails asked where to request a refund.', 'This can be tested by counting and classifying email topics.', 'Even if true, it supports making refunds easier to find. Several locations could work.'] }, right: { title: 'Conclusion', points: ['Put the refund link on the receipt.', 'This is the action being recommended.', 'Customers may look on the order page instead, so location is still open.'] } },
             { type: 'check', prompt: 'Suppose the email count is accurate. What part of the recommendation could you still question?', answer: 'Customers might look for help on their order page and never reopen the receipt. The count supports improving discoverability, but leaves the best location open.' },
-            { type: 'reading-link', title: 'University of Hong Kong -- What is an argument?', href: 'https://philosophy.hku.hk/think/arg/arg.php' },
+            { type: 'text', body: 'Now return to the library. This time someone offers two reasons in a row. Listen for a claim that does double duty. It follows from one reason and then becomes a reason for the final recommendation.' },
+            { type: 'reading-link', title: 'University of Hong Kong · What is an argument?', href: 'https://philosophy.hku.hk/think/arg/arg.php' },
           ],
           questions: [
             { id: 'deadline', type: 'mc', prompt: '"Move the workshop to Friday because the trainer arrives Thursday night." Which claim is the conclusion?', options: ['The trainer arrives Thursday night.', 'Move the workshop to Friday.', 'Friday is the only possible day.'], answer: 1, explanation: 'The speaker offers the arrival time as a reason for moving the workshop. No one claimed Friday was the only option.' },
@@ -69,9 +83,9 @@ export const criticalThinking: Subject = {
           lessonTitle: 'Find the step the speaker left out',
           screenTitle: 'What must hold here?',
           blocks: [
+            { type: 'text', body: 'A hidden assumption is a premise that someone relies on without saying it aloud. The support team assumed customers would look at their receipts. To uncover a similar gap in a new argument, try accepting every stated fact and making the conclusion fail.' },
             { type: 'example', title: 'Two minutes to the station', body: '"The train takes 20 minutes and driving takes 35. I\'ll get to the office sooner by train." Before agreeing, sketch the trip from the front door to the office door. Which minutes did the comparison leave out?' },
-            { type: 'example', title: 'Switching to an annual plan', body: '"The annual subscription costs less per month, so switching will save me money." What has to be true about the year ahead for this to hold? Think about the gap between cost-per-month and total amount paid.' },
-            { type: 'text', body: 'A hidden assumption is an unstated premise the reasoning relies on. Try keeping every stated fact true while imagining a case where the conclusion fails. What would have to change to rule out your example? The assumption that must hold is called a bridging assumption -- naming it tells you exactly what evidence to gather next. Every argument has at least one bridging assumption. Finding it is not an attack; it is a request for more evidence.' },
+            { type: 'text', body: 'The traveler has compared a train ride with an entire drive. Draw a line from home to the office and mark each change of transport. Where do you spend time even though the train is standing still? The missing assumption connects the shorter ride to an earlier arrival.' },
             { type: 'callout', body: 'Write the assumption as a single sentence beginning "This only follows if...". That sentence becomes your investigation target. If the assumption holds, the argument survives. If it does not, the conclusion needs new support.' },
             { type: 'steps', items: [
               { title: 'Accept the stated facts', body: 'Take every premise as given, at least temporarily. You are looking for the gap between what is stated and what is concluded.' },
@@ -85,7 +99,8 @@ export const criticalThinking: Subject = {
               { title: 'Name the assumption', body: 'To arrive sooner by train, all the extra time around the ride must total less than 15 minutes. Now the traveler has something specific to check.' },
             ] },
             { type: 'check', prompt: 'If the extra time totals exactly 15 minutes, does "sooner" still follow?', answer: 'Both journeys would take 35 minutes. A claim about arriving sooner requires a strict time advantage.' },
-            { type: 'reading-link', title: 'University of Hong Kong -- Hidden assumptions', href: 'https://philosophy.hku.hk/think/arg/hidden.php' },
+            { type: 'text', body: 'The train example gave you a single time limit. Try the same method with a printing deadline. Several tasks must finish before the invitations reach the client. Decide which tasks must happen in sequence and which can run at the same time.' },
+            { type: 'reading-link', title: 'University of Hong Kong · Hidden assumptions', href: 'https://philosophy.hku.hk/think/arg/hidden.php' },
           ],
           questions: [
             { id: 'bridge', type: 'mc', prompt: 'Which assumption connects the 20-minute train ride to the claim of arriving sooner than a 35-minute drive?', options: ['The train runs throughout the day.', 'The traveler prefers the train.', 'Walking and waiting together take under 15 minutes.'], answer: 2, explanation: 'The ride saves 15 minutes before walking and waiting. Spending all of that margin would produce a tie.' },
@@ -94,19 +109,29 @@ export const criticalThinking: Subject = {
             { id: 'transfer', type: 'mc', prompt: '"The new plan has a lower monthly fee, so switching will save money this year." Which detail could reverse that conclusion?', options: ['The day of the month the bill arrives.', 'A setup charge larger than the year\'s fee savings.', 'The color of the new invoice.'], answer: 1, explanation: 'A one-time charge affects the total paid over the year even when the monthly fee is lower.' },
           ],
         }),
+        reasoning,
       ],
     },
     {
-      id: 'ct-evidence', title: 'Evaluate the evidence', prereqs: ['ct-arguments'],
+      id: 'ct-fallacies', title: 'Logical fallacies', prereqs: ['ct-arguments'],
+      sections: [fallacies, repair],
+    },
+    {
+      id: 'ct-biases', title: 'Cognitive biases and judgment', prereqs: ['ct-fallacies'],
+      sections: [attention, judgmentBias],
+    },
+    {
+      id: 'ct-evidence', title: 'Evaluate the evidence', prereqs: ['ct-biases'],
       sections: [
+        evidence,
         concept({
           id: 'sources', title: 'Source independence',
           lessonTitle: 'Trace a claim back to its origin',
           screenTitle: 'Three headlines, one measurement',
           blocks: [
+            { type: 'text', body: 'Once you know which measurement a claim needs, ask how many times anyone actually made it. Two independent investigations can catch mistakes in each other’s work. Two accounts based on the same investigation may repeat the very same mistake.' },
             { type: 'example', title: 'A shorter bus journey', body: 'Three newsletters say the new express bus cuts travel time by 40%. Each links to the same transit operator\'s announcement. At the bottom of the announcement, the operator describes one trial run on a Sunday morning.' },
-            { type: 'example', title: 'Five-star product reviews', body: 'A product page shows 4.8 stars from 2,000 reviews. All reviewers are verified purchasers. The lowest visible rating is three stars, and the page shows no option to filter by low ratings. Where are the dissatisfied buyers?' },
-            { type: 'text', body: 'Trace a measurement to whoever collected it. Three publications that repeat one trial give you one trial to evaluate. Read laterally by opening another source to investigate the publisher and see whether anyone collected evidence independently. A citation chain is not a trail of evidence -- tracing each link back may reveal the same original measurement copied through ten articles, not ten independent confirmations. When you find the original source, ask who funded the study and whether the method was suited to the conditions you care about.' },
+            { type: 'text', body: 'Follow the links backward until you reach the original measurement. Then read laterally. Leave the announcement and look for independent information about the operator and its methods. A city transport office might publish its own journey times or simply reproduce the announcement. Look for a description of who timed the trips and when.' },
             { type: 'callout', body: 'Count distinct investigations, not headlines. Ask: who collected the original measurements? How many separate groups have done so independently? One study reported ten times is still one study.' },
             { type: 'steps', items: [
               { title: 'Follow citations backward', body: 'Find the article or report being cited. If that source cites another, follow that too until you reach whoever actually collected the data.' },
@@ -116,7 +141,8 @@ export const criticalThinking: Subject = {
             ] },
             { type: 'compare', left: { title: 'Same evidence', points: ['A newsletter redraws the operator\'s chart.', 'A reporter interviews the author about the same trip.', 'A blog post translates the announcement.'] }, right: { title: 'New evidence', points: ['A commuter group times both routes across several weekdays.', 'Its records identify departure times, routes and how trips were selected.', 'An independent researcher replicates the trial under weekday conditions.'] } },
             { type: 'check', prompt: 'What would you need before applying the 40% figure to your Monday commute?', answer: 'Check the original comparison and look for measurements at a relevant time on the same route. A reliable account of one Sunday trip still leaves Monday traffic uncertain.' },
-            { type: 'reading-link', title: 'Digital Inquiry Group -- Introduction to lateral reading', href: 'https://cor.inquirygroup.org/curriculum/lessons/intro-to-lateral-reading/' },
+            { type: 'text', body: 'The bus case had one measurement repeated in several places. A school choosing a reading program faces a harder problem. Some reports may share a source while others may contain genuinely new observations. Keep a list of the measurements as you read.' },
+            { type: 'reading-link', title: 'Digital Inquiry Group · Introduction to lateral reading', href: 'https://cor.inquirygroup.org/curriculum/lessons/intro-to-lateral-reading/' },
           ],
           questions: [
             { id: 'origin', type: 'mc', prompt: 'Four reviews reproduce the same battery-life figure from one manufacturer test. How many independent tests are described?', options: ['One', 'Four', 'Five'], answer: 0, explanation: 'All four reviews trace to one set of measurements.' },
@@ -130,9 +156,9 @@ export const criticalThinking: Subject = {
           lessonTitle: 'Ask who had a chance to answer',
           screenTitle: 'Who is missing from the survey?',
           blocks: [
+            { type: 'text', body: 'Even an independent investigation can leave out the people whose experiences matter most. The target population is the whole group a claim describes. The sample is the part of that group you observe. Compare those groups before trusting a percentage.' },
             { type: 'example', title: 'The last screen of signup', body: 'A survey appears after signup succeeds. Of 100 people who answer, 92 say signup was easy. The team concludes that 92% of everyone who tried found signup easy. Where would someone who got stuck have seen the survey?' },
-            { type: 'example', title: 'Exit interviews', body: 'HR reports that the main reason employees leave is salary. The data comes from exit interviews -- but several departing employees refused an interview after a tense final week. Which employees are absent from the conclusions?' },
-            { type: 'text', body: 'The target population is the group you want to describe. The sample is the group you actually observe. Selection bias can arise when getting into the sample depends on something related to the answer. Here, an unsuccessful applicant has no chance to respond. Voluntary response bias is a related pattern: when participation is optional, people who feel strongly are more likely to reply, pulling results toward extreme opinions. The fix is not a larger sample -- it is a different recruitment rule, one that gives everyone in the target population a realistic chance to take part.' },
+            { type: 'text', body: 'Selection bias can arise when getting into the sample depends on something related to the answer. Anyone who failed to finish had no chance to see the survey. Among finishers, answering was voluntary. If frustrated customers close the page immediately, even the finishers who reply may give a misleading impression of their group.' },
             { type: 'callout', body: 'Before drawing conclusions, ask three questions: Who was excluded? Who was included? Does the inclusion rule depend on the thing you are trying to measure? If yes to the last question, the sample is likely biased.' },
             { type: 'steps', items: [
               { title: 'Name the target population', body: 'Write a sentence describing every person the conclusion is supposed to apply to. In the signup case, that is everyone who attempted signup, whether or not they finished.' },
@@ -141,7 +167,8 @@ export const criticalThinking: Subject = {
               { title: 'State a supported, narrower claim', body: 'Replace the original conclusion with one that only describes the people you can speak for. Then design a study that reaches the excluded group if the broader claim matters.' },
             ] },
             { type: 'check', prompt: 'Would 10,000 answers collected on the same last screen resolve the problem?', answer: 'Anyone who left earlier would still be missing. More observations from finishers cannot tell you how difficult the others found signup.' },
-            { type: 'reading-link', title: 'OpenStax -- Sampling and variation', href: 'https://openstax.org/books/introductory-statistics-2e/pages/1-2-data-sampling-and-variation-in-data-and-sampling' },
+            { type: 'text', body: 'Try changing the way you recruit people. A gym can reach members at the door, by email or through a membership list. Predict which method will give regular visitors the most influence. Then check how much that choice matters to the final result.' },
+            { type: 'reading-link', title: 'OpenStax · Sampling and variation', href: 'https://openstax.org/books/introductory-statistics-2e/pages/1-2-data-sampling-and-variation-in-data-and-sampling' },
           ],
           questions: [
             { id: 'population', type: 'mc', prompt: 'The team wants to understand everyone\'s experience of trying signup. Who belongs in its target population?', options: ['Everyone who answered.', 'Everyone who started signup.', 'Everyone who finished signup.'], answer: 1, explanation: 'Starting signup makes someone relevant to the question, even if they leave after the first screen.' },
@@ -155,15 +182,16 @@ export const criticalThinking: Subject = {
     {
       id: 'ct-inference', title: 'Reason from numbers', prereqs: ['ct-evidence'],
       sections: [
+        numbers,
         concept({
           id: 'causation', title: 'Correlation and causation',
           lessonTitle: 'Compare competing explanations',
           screenTitle: 'Did the reminders help?',
           blocks: [
+            { type: 'text', body: 'An association is a pattern in how two things vary together. A causal claim goes further. It says changing one thing would make a difference to another. A useful way to hear the distinction is to compare “Who finishes more lessons?” with “Would sending this message help the same learners finish more lessons?”' },
             { type: 'example', title: 'An optional study reminder', body: 'Students who turn on study reminders finish more lessons than students who leave them off. Someone proposes enabling reminders for everyone. What else could produce the same pattern, even if the messages had no effect?' },
-            { type: 'example', title: 'Umbrellas and rain', body: 'Cities where more people carry umbrellas have more rainfall. Someone jokingly proposes discouraging umbrellas to reduce rain. Which direction does the causal arrow actually run?' },
-            { type: 'text', body: 'Motivation could influence both the choice to turn reminders on and the number of lessons completed. That makes motivation a possible confounder -- a third variable that explains the association without any causal link between the two. The comparison describes an association. To estimate an effect, ask what comparable students would have done without the change. Reverse causation is a separate trap: the outcome can cause the choice rather than the other way around -- umbrellas appear because of rain, not before it. Both confounding and reverse causation can mimic a causal link in observational data.' },
-            { type: 'callout', body: 'Any association between X and Y has at least three possible explanations: (1) X causes Y, (2) a third variable causes both, (3) Y causes X. Observational data alone cannot rule out 2 or 3. An experiment with random assignment can.' },
+            { type: 'text', body: 'Motivation could influence both the decision to turn on reminders and the number of lessons completed. A shared cause like this is called a confounder. It could explain some or all of the gap. Timing also matters. If students turned on reminders after finishing several lessons, their early progress may have encouraged them to choose the setting. This possibility is called reverse causation.' },
+            { type: 'callout', body: 'Random assignment makes the starting groups comparable on average. A particular trial can still have an imbalance by chance. Check whether learners in one group were more likely to disappear from the records before the end.' },
             { type: 'compare', left: { title: 'Observational', points: ['Groups are formed by participants\' own choices.', 'Motivated learners may self-select into reminders.', 'Shows association but cannot isolate the cause.', 'Faster and cheaper to run.'] }, right: { title: 'Experimental', points: ['Reminder setting is randomly assigned.', 'Motivation is spread across groups on average.', 'A difference in outcomes can be attributed to the reminder.', 'Requires more planning and participant consent.'] } },
             { type: 'steps', items: [
               { title: 'Form comparable groups', body: 'Among consenting learners, randomly assign reminders on or off. Random assignment helps balance prior motivation across groups on average.' },
@@ -172,7 +200,8 @@ export const criticalThinking: Subject = {
               { title: 'Interpret the difference', body: 'Account for chance variation and check for missing outcomes before attributing a difference to reminders. A result in one group only matters if the comparison group is genuinely comparable.' },
             ] },
             { type: 'check', prompt: 'Why would comparing only learners who opened a reminder bring back the original concern?', answer: 'Opening a reminder is another choice. Highly motivated learners may be more likely to open it, so that subset can differ from the comparison group before any effect of the message.' },
-            { type: 'reading-link', title: 'Penn State -- Collecting data and designing experiments', href: 'https://online.stat.psu.edu/stat200/Lesson01' },
+            { type: 'text', body: 'The same problem arises when a bakery tries playing music. You can choose when to play it, but customers arrive in groups and some days are busier than others. As you design the comparison, keep track of which thing you can actually assign at random.' },
+            { type: 'reading-link', title: 'Penn State · Collecting data and designing experiments', href: 'https://online.stat.psu.edu/stat200/Lesson01' },
           ],
           questions: [
             { id: 'confounder', type: 'mc', prompt: 'What makes prior motivation a possible confounder?', options: ['It can influence both enabling reminders and finishing lessons.', 'It is an outcome measured after the reminder.', 'It varies even if it affects neither behavior.'], answer: 0, explanation: 'An influence on both the choice and the outcome offers another explanation for their association.' },
@@ -186,18 +215,18 @@ export const criticalThinking: Subject = {
           lessonTitle: 'Work out what a flag means',
           screenTitle: 'Count the flagged messages',
           blocks: [
+            { type: 'text', body: 'A pattern can be useful for prediction even when we do not know what caused it. Before using a signal to make a prediction, ask how common the event was in the first place. That starting frequency is the base rate.' },
             { type: 'example', title: 'A message goes to spam', body: 'A filter catches 90% of spam. Your colleague says a flagged message must therefore have a 90% chance of being spam. Try counting the messages in a sample inbox before deciding.' },
-            { type: 'example', title: 'A positive test result', body: 'A disease affects 1 in 100 people. A test correctly identifies 95% of cases. A patient tests positive and assumes there is roughly a 95% chance they are sick. Count what happens in a sample of 1,000 people to check that assumption.' },
-            { type: 'text', body: 'The base rate tells you how common spam is before you see a flag. "How many spam messages get flagged?" starts with spam. "How many flagged messages are spam?" starts with flags. To answer the second question, include flags on ordinary messages too. These two fractions share the same numerator but different denominators -- that is why the numbers diverge. Base rate neglect is the tendency to ignore how common a condition is before updating on a new signal. The rarer the condition, the larger the false-alarm share in the flagged pile, even with an accurate test.' },
-            { type: 'callout', body: 'Two questions look similar but are not the same: "How often does the test catch the condition?" and "Given a positive result, how likely is the condition?" The second question requires both the test\'s accuracy and the base rate. Without the base rate, you cannot answer it.' },
+            { type: 'text', body: '“How many spam messages get flagged?” starts with spam. “How many flagged messages are spam?” starts with flags. Both count flagged spam on top. The second fraction includes false alarms in the total underneath. When ordinary mail greatly outnumbers spam, even an occasional mistake can put many ordinary messages in the flagged pile.' },
+            { type: 'callout', body: 'If you can inspect every flag, count the genuine ones and divide by all flags. If you have only the filter’s performance rates, you also need the incoming mix of messages to predict how many of each kind will receive flags.' },
             { type: 'walkthrough', label: 'Sort a sample inbox', frames: [
               { title: 'Start with 1,000 messages', body: 'Suppose 10 are spam and 990 are ordinary. Spam has a base rate of 1% in this inbox.' },
               { title: 'Apply the filter', body: 'The filter flags 9 of the 10 spam messages (90% catch rate). It also flags 11 ordinary messages by mistake. Put all 20 flagged messages in one pile.' },
               { title: 'Look inside that pile', body: '9 of the 20 flags are spam, or 45%. The 90% figure used all 10 spam messages as its denominator. Changing the question changed the denominator.' },
-              { title: 'Understand the medical version', body: 'A disease present in 1% of people, caught by a 95%-accurate test. In 1,000 people: 10 have the disease and 9 test positive. Of 990 healthy people, about 50 test positive (false alarms). So 9 out of 59 positives actually have the disease -- only 15%. The 95% accuracy did not change the base rate.' },
             ] },
             { type: 'check', prompt: 'A second filter still catches 9 spam messages but only flags 1 ordinary message. What share of its flags are spam?', answer: '9 of 10 flags are spam, or 90%. Catching the same share of spam can yield a different mix in the flagged pile.' },
-            { type: 'reading-link', title: 'Penn State -- Conditional probability and two-way tables', href: 'https://online.stat.psu.edu/stat200/Lesson02' },
+            { type: 'text', body: 'Now apply the same reasoning to a factory. You will need to count two kinds of mistakes. Imagine a leaking bottle leaving the line unnoticed and a sealed bottle being pulled aside for inspection. Who pays a cost in each case, and which cost would a report about alerts alone leave out?' },
+            { type: 'reading-link', title: 'Penn State · Conditional probability and two-way tables', href: 'https://online.stat.psu.edu/stat200/Lesson02' },
           ],
           questions: [
             { id: 'prior', type: 'mc', prompt: 'In an inbox with 10 spam messages out of 1,000, what is the base rate of spam?', options: ['10%', '1%', '90%'], answer: 1, explanation: 'Before considering any flags, 10 divided by 1,000 gives 1%.' },
@@ -207,6 +236,14 @@ export const criticalThinking: Subject = {
           ],
         }),
       ],
+    },
+    {
+      id: 'ct-decisions', title: 'Problem solving and decisions', prereqs: ['ct-inference'],
+      sections: [problem, choice],
+    },
+    {
+      id: 'ct-application', title: 'Applied critical thinking', prereqs: ['ct-decisions'],
+      sections: [project, capstone],
     },
   ],
 }

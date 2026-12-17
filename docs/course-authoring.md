@@ -1,6 +1,74 @@
-# How to organize a course in an Atlas path
+# Writing a course for Atlas
 
-Design the final task first. Name what the learner will be able to produce, predict, diagnose, or decide. Work backwards to the lessons that teach those decisions. Keep the required route self-contained and give learners specific ways to explore a concept further.
+Start with a promise a learner can verify. In Critical Thinking, the first chapter promises that the reader can take a persuasive recommendation, separate what happened from what someone thinks it means, and make a decision they can defend. Reading six definitions would give us no evidence that the learner can do this.
+
+## What the research changes about our writing
+
+| Evidence | How to use it in a draft | Where the evidence stops |
+| --- | --- | --- |
+| [Abrami et al., 2015](https://doi.org/10.3102/0034654314551063) synthesized 341 critical-thinking effect sizes. The weighted mean was modest (Hedges’ g of 0.30). Realistic problems, dialogue and mentoring were associated with gains. | Give the learner a consequential choice. Let someone make a reasonable objection. Ask the learner to respond and reconsider. Where possible, have two people compare their reasoning. | An imagined conversation in a self-paced lesson gives the learner an objection to consider. It does not reproduce live dialogue or mentoring. |
+| The [Institute of Education Sciences practice guide](https://ies.ed.gov/ncee/WWC/PracticeGuide/1) rates alternating worked solutions and attempts as supported by moderate evidence and asking deep explanatory questions by strong evidence. | Demonstrate the first inference. Leave the next for the reader. Ask why it follows and what would make it fail. | The guide spans subjects. It gives no universal number of steps or examples. |
+| [How People Learn, chapter 3](https://www.nationalacademies.org/read/9853/chapter/6) explains how multiple contexts and contrasting cases support transfer. | Stay with a familiar example until the reasoning is clear. Change one condition. Then move to a new setting and ask which feature carries over. | Repeating one scenario with new names gives weak evidence of transfer. |
+| [Agarwal, Nunes and Blunt, 2021](https://doi.org/10.1007/s10648-021-09595-9) reviewed 50 classroom experiments involving 5,374 learners. Retrieval practice generally helped learning. | Ask readers to recall an idea before showing the answer. Return to it in a later chapter after other material intervenes. | Classroom evidence cannot establish the best review interval for an individual Atlas learner. A correct recognition question alone cannot establish independent reasoning. |
+| [Carnegie Mellon’s Eberly Center](https://www.cmu.edu/teaching/assessment/basics/alignment.html) offers practical guidance on aligning objectives, practice and assessment. | If the goal says “evaluate”, require a judgment and justification. Use a multiple-choice question to check a component of the judgment. | This is instructional design guidance. It supplies no effect estimate. |
+
+These sources inform the design. The sequence, length, topic boundaries and interface choices below are Atlas editorial decisions. Verify them with actual readers.
+
+## Plan the path before drafting lessons
+
+1. **Identify the beginner.** Write what the learner already knows and what you cannot assume. Start with an experience they can recognize without a glossary.
+2. **Draft the destination.** Write the final task and a sample successful response. Underline each decision it requires. Work backwards to the ideas and practice the learner needs.
+3. **Order the prerequisites.** Put the discipline before its tools. Explain why a subject exists before introducing its parts. Define ordinary words with technical meanings, such as argument, before asking learners to analyze one.
+4. **Give each chapter a question.** Write a sentence connecting the last answer to the next question. If the order can be shuffled freely, check whether you have built a reference collection instead of a course.
+5. **Choose a recurring case and a transfer case.** The first reduces the amount of background a reader must relearn. The second tests whether the idea travels. Label invented numbers and scenarios.
+6. **Draft one complete chapter.** Have a beginner attempt the final task. Revise the first point of confusion before repeating the format across a path.
+
+## Give a lesson a beginning, middle and end
+
+Open with a decision, a puzzle or an experience. State what the concept means early, in language the learner knows. Explain why it matters by showing what could go wrong without it. A path introduction should also tell the reader where the path goes and what they will eventually be able to do.
+
+In the middle, follow a single example long enough to make the reasoning visible. Explain where each fact came from, what it licenses and what remains uncertain. Give the tempting mistake its strongest fair reading. Show the condition under which that answer would have worked. Use a diagram when relationships matter, a walkthrough when order matters and a comparison when two similar ideas keep getting confused.
+
+At the end, ask the learner to make the next move before revealing yours. Explain what a good answer must contain, what other answers can work and why a tempting answer fails. End with the unresolved question that motivates the next lesson. Use natural headings specific to the subject. The reader should never have to wade through a fixed list of headings to find an explanation.
+
+### Choose the lesson shape
+
+| Purpose | Reader experience | Evidence the lesson worked |
+| --- | --- | --- |
+| Orientation | Recognize the problem, learn the central idea, see the path ahead | Explain what the discipline helps them do and name a situation where it matters |
+| Foundation | Define a concept, contrast it with its nearest neighbor and unpack the mechanism | Explain a new example and a counterexample in their own words |
+| Tutorial | Follow a demonstration, predict an intermediate result and finish a variation | Produce and inspect an outcome without copying the entire solution |
+| Deep dive | Examine assumptions, alternative explanations, limits and edge cases | Explain when an earlier rule would fail |
+| Workshop or case study | Make a decision on unfamiliar material, meet an objection and revise | Defend a decision using evidence and describe what would change it |
+
+Word and screen targets in the content audit are prompts for editorial review. Never stretch an example, split a paragraph or lower a depth classification to satisfy a count. Read consecutive screens aloud. Remove repeated introductions and unexplained switches of setting.
+
+## Reference chapter for Critical Thinking
+
+The [opening chapter](../src/data/criticalFoundations.ts) uses a fictional decision about a library. The [full path](../src/data/criticalThinking.ts) moves from arguments to fallacies and biases, then evidence, numbers and decisions. Learners review a software proposal before returning to the library for a board vote.
+
+| Lesson | What the learner practices | How the next lesson builds on it |
+| --- | --- | --- |
+| What is critical thinking? | Distinguish a deliberate judgment from automatic agreement or suspicion | The learner needs a way to examine the first impression |
+| How do we get from a fact to a decision? | Separate observation, interpretation and recommendation. Revise a judgment after new evidence | The learner now has a method to try on a different decision |
+| What would change your mind? | Write and revise a recommendation about a school breakfast program | Compare the reasons you wrote with your first impression |
+| When should you trust your first impression? | Separate an initial belief from the evidence that might change it | The learner brings two competing positions to the argument lesson |
+| What is an argument? | Distinguish a supported claim from a disagreement or explanation | The learner is ready to identify premises and conclusions in less tidy examples |
+
+The opening workshop asks for a written recommendation. The built-in quiz checks supporting distinctions and links each miss to its teaching screen. Ask a learner to revisit their recommendation a few days later, without looking at the model answer. The final project asks learners to reconstruct the method, defend a choice between two shifts and revise their memo when new evidence arrives.
+
+### Editorial review before publishing
+
+- Can a beginner find the definition and explain its purpose before the first technical exercise?
+- Does the worked example show the hardest step? Ask a reviewer to point to the sentence that explains it.
+- Does the final task change the context or conditions enough to require reasoning?
+- Does each distractor reflect a recognizable error? Does feedback explain the error and link to the relevant screen?
+- Are uncertain claims, fictional scenarios and real sources distinguishable?
+- Can an existing learner still open an old note or quiz review link? Preserve stable identifiers when revising published lessons.
+
+For a reader trial, give someone only the stated prerequisites and the lesson. Record the first point at which they ask for help. Ask for an explanation in a new setting and record the reason behind the answer. Revise the teaching where they guessed, then try another case. Automated checks validate structure and links. They cannot tell us whether a learner understands.
+
+## Implementation notes and earlier examples
 
 ## What DataCamp does
 

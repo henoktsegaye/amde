@@ -99,15 +99,23 @@ export function getPathProgress(subject: Subject, progress: LearningProgress) {
   const sections = subject.nodes.flatMap((node) => node.sections)
   const published = sections.filter(isSectionPublished)
   const done = published.filter((section) => isSectionComplete(section, progress)).length
-  const started = done > 0 || published.some((section) => progress.attemptedSections.includes(section.id)
-    || section.lessons.some((lesson) => progress.readLessons.includes(lesson.id)))
+  const lessons = published.flatMap(section => section.lessons)
+  const lessonsRead = lessons.filter(lesson => progress.readLessons.includes(lesson.id)).length
+  const quizzes = published.filter(section => section.quiz.questions.length)
+  const steps = lessons.length + quizzes.length
+  const completed = lessonsRead + quizzes.filter(section => isSectionComplete(section, progress)).length
+  const complete = done > 0 && done === published.length
+  const started = done > 0 || lessonsRead > 0 || published.some(section => progress.attemptedSections.includes(section.id))
+  // Keep the first completed step visible on long paths and reserve 100% for completion.
+  const partial = completed ? Math.max(1, Math.min(99, Math.round(100 * completed / steps))) : 0
 
   return {
     done,
     total: published.length,
     topics: subject.nodes.length,
     isPreview: published.length < sections.length,
-    pct: published.length ? Math.round((done / published.length) * 100) : 0,
-    status: done > 0 && done === published.length ? 'Complete' : started ? 'Started' : 'New',
+    lessonsRead, lessonCount: lessons.length,
+    pct: complete ? 100 : partial,
+    status: complete ? 'Complete' : started ? 'Started' : 'New',
   }
 }

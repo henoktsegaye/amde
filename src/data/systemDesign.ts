@@ -1,3 +1,5 @@
+import { systemDesignOpening, systemDesignProject } from './introductions/systemDesign.ts'
+import { introduce } from './introductions/chapter.ts'
 import { systemDesignCases } from './practice/systemDesign.ts'
 import { withPractice } from './practice/expand.ts'
 import type { ReadingLinkBlock, Subject } from './content'
@@ -334,4 +336,4 @@ const systemDesignBase: Subject = {
   ],
 }
 
-export const systemDesign = withPractice(systemDesignBase, systemDesignCases)
+export const systemDesign = introduce(withPractice(systemDesignBase, systemDesignCases), systemDesignOpening, systemDesignProject)

@@ -1,3 +1,5 @@
+import { musicProductionOpening, musicProductionProject } from './introductions/musicProduction.ts'
+import { introduce } from './introductions/chapter.ts'
 import { musicProductionCases } from './practice/musicProduction.ts'
 import { withPractice } from './practice/expand.ts'
 import type { Block, Lesson, Question, Node, Subject } from './content'
@@ -245,4 +247,4 @@ const musicProductionBase: Subject = {
   nodes: [basics, drums, bass, melody, arrangement, mix],
 }
 
-export const musicProduction = withPractice(musicProductionBase, musicProductionCases)
+export const musicProduction = introduce(withPractice(musicProductionBase, musicProductionCases), musicProductionOpening, musicProductionProject)

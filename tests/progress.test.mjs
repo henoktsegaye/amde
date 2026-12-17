@@ -202,3 +202,26 @@ test('the Data API transport scopes reads and writes and preserves DTOs across a
   }
   assert.deepEqual(results, batch)
 })
+
+test('a failed quiz keeps lesson credit and its score across an offline reload', async () => {
+  const { getPathProgress, learningPaths } = await vite.ssrLoadModule('/src/data/learningFlow.ts')
+  const path = learningPaths.find(item => item.id === 'critical-thinking')
+  const section = path.nodes[0].sections.find(item => item.id === 'ct-habits')
+  const offline = async () => { throw new Error('offline') }
+  const first = new Progress('student', offline)
+  first.markLessonRead(section.lessons[0].id, 8)
+  first.recordAttempt(section.id, 67, 2, 3, { quizId: section.quiz.id, version: 1, answers: [] })
+  await first.sync()
+  const { events, pendingCount } = new Progress('student', offline).store.getState()
+  assert.equal(pendingCount, 2)
+  assert.equal(events.find(event => event.sectionId === section.id).score, 67)
+  const progress = { readLessons: events.flatMap(event => event.lessonId ? [event.lessonId] : []),
+    completedSections: [], attemptedSections: [section.id] }
+  const before = getPathProgress(path, progress)
+  assert.equal(before.done, 0)
+  assert.equal(before.lessonsRead, 1)
+  assert.ok(before.pct > 0)
+  const after = getPathProgress(path, { ...progress, completedSections: [section.id] })
+  assert.equal(after.done, 1)
+  assert.ok(after.pct > before.pct)
+})

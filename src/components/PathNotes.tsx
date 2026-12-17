@@ -1,3 +1,4 @@
+import { FloatingButton } from './MobileControls'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRight, NotebookPen, Pencil, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -111,9 +112,9 @@ export function PathNotes({ subject, currentLesson }: Props) {
   }
 
   return <>
-    <button type="button" className={`study-launcher${currentLesson ? ' in-lesson' : ''}`} popoverTarget={panelId} aria-expanded={open} aria-controls={panelId}>
-      <NotebookPen size={18} /> Notes
-    </button>
+    <FloatingButton control="notes" type="button" aria-label="Notes" className="study-launcher" popoverTarget={panelId} aria-expanded={open} aria-controls={panelId}>
+      <NotebookPen size={19} aria-hidden="true" /><span>Notes</span>
+    </FloatingButton>
     <aside id={panelId} popover="auto" aria-label={`${subject.title} notes`} className="study-panel" onToggle={e => {
         const visible = e.newState === 'open'
         setOpen(visible)

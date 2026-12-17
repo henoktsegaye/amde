@@ -1,0 +1,48 @@
+.path-catalog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.path-catalog h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+.path-catalog h1::after {
+  content: '';
+  width: clamp(90px, 26vw, 144px);
+  height: 50px;
+  background: url('../assets/paper-plane.svg') center / contain no-repeat;
+}
+
+.path-catalog .path-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #e8e5f0;
+  border-radius: 20px;
+  background: #fff;
+  padding: 16px;
+  box-shadow: 0 3px 6px #30295b06;
+}
+
+.path-catalog a.path-card:is(:hover, :focus-visible) {
+  border-color: #bcb5f1;
+  box-shadow: 0 4px 14px #43358e14;
+}
+
+.path-catalog label:focus-within {
+  outline: 2px solid #8674da;
+}
+
+@media (max-width: 899px) {
+  .path-catalog h1 { font-size: 26px; }
+  .path-catalog h1::after { height: 36px; }
+}

@@ -45,8 +45,8 @@ export function DesktopShell() {
               style={{
                 width: 44, height: 44, borderRadius: 12,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: active ? '#18181B' : '#6B6B76',
-                background: active ? '#FFFFFF' : 'transparent',
+                color: active ? '#18181B' : '#bab7cc',
+                background: active ? '#dcd6ff' : 'transparent',
                 transition: 'background 0.15s, color 0.15s',
               }}
             >
@@ -59,7 +59,7 @@ export function DesktopShell() {
       {subject && <SubjectTree key={subject.id} subject={subject} />}
 
       {/* Main content */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto', background: '#fff' }}>
+      <main className="study-desk" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto' }}>
         <Outlet />
       </main>
     </div>

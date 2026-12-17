@@ -1,3 +1,4 @@
+import './PathsPage.css'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useBreakpoint } from '../hooks/useBreakpoint'
@@ -39,7 +40,7 @@ export function PathsPage() {
     if (!subject) return { ...path, meta: 'Lessons in development', pill: 'Coming soon', pct: 0 }
 
     const summary = getPathProgress(subject, progress)
-    const meta = `${summary.topics} topics · ${summary.total} ${summary.isPreview ? 'published ' : ''}sections`
+    const meta = summary.lessonsRead ? `${summary.lessonsRead}/${summary.lessonCount} lessons · ${summary.done}/${summary.total} sections` : `${summary.topics} topics · ${summary.total} ${summary.isPreview ? 'published ' : ''}sections`
     return { ...path, meta, pill: summary.status, pct: summary.pct }
   })
 
@@ -51,17 +52,17 @@ export function PathsPage() {
 
   const content = (
     <>
-      <header style={{ padding: bp === 'desktop' ? '40px 0 24px' : '24px 20px 8px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <h1 style={{ margin: 0, fontSize: bp === 'desktop' ? 28 : 26, fontWeight: 500, letterSpacing: '-0.02em', color: '#18181B' }}>Paths</h1>
+      <header style={{ padding: bp === 'desktop' ? '40px 0 24px' : '24px 20px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <h1>Paths</h1>
         <span style={{ fontSize: 14, color: '#6B6B76' }}>{allPaths.length} paths</span>
       </header>
 
       <div style={{ padding: bp === 'desktop' ? '0 0 24px' : '0 20px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* Search */}
-        <label style={{ height: 44, display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', borderRadius: 999, background: '#F5F5F7', border: '1px solid #ECECF0' }}>
+        <label style={{ height: 44, display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', borderRadius: 999, background: '#fff', border: '1px solid #ECECF0' }}>
           <svg style={{ color: '#6B6B76', flexShrink: 0 }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search paths" aria-label="Search paths"
-            style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', font: 'inherit', fontSize: 15, color: '#18181B' }} />
+            style={{ flex: 1, minWidth: 0, border: 0, outline: 'none', background: 'transparent', font: 'inherit', fontSize: 15, color: '#18181B' }} />
         </label>
 
         {/* Filters */}
@@ -71,7 +72,7 @@ export function PathsPage() {
             const count = f === 'All' ? allPaths.length : allPaths.filter((p) => p.pill === f).length
             return (
               <button key={f} aria-pressed={active} onClick={() => setFilter(f)}
-                style={{ height: 36, padding: '0 14px', borderRadius: 999, whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, background: active ? '#18181B' : '#F5F5F7', color: active ? '#fff' : '#18181B', border: `1px solid ${active ? '#18181B' : '#ECECF0'}`, cursor: 'pointer' }}>
+                style={{ height: 36, padding: '0 14px', borderRadius: 999, whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, background: active ? '#18181B' : '#fff', color: active ? '#fff' : '#18181B', border: `1px solid ${active ? '#18181B' : '#ECECF0'}`, cursor: 'pointer' }}>
                 {f} <span style={{ opacity: 0.6, fontWeight: 400 }}>{count}</span>
               </button>
             )
@@ -82,7 +83,6 @@ export function PathsPage() {
       <main style={{ flex: 1, minHeight: 0, padding: bp === 'desktop' ? '0 0 40px' : '0 20px 16px', display: bp === 'desktop' ? 'grid' : 'flex', gridTemplateColumns: bp === 'desktop' ? 'repeat(auto-fill, minmax(340px, 1fr))' : undefined, flexDirection: bp === 'desktop' ? undefined : 'column', gap: 12, overflowY: 'auto', alignContent: 'start' }}>
         {shown.map((p) => {
           const pathPct = p.pct
-          const cardStyle = { background: '#F5F5F7', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 } as const
           const card = (
             <>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -105,8 +105,8 @@ export function PathsPage() {
             </>
           )
           return p.to
-            ? <Link key={p.id} to={p.to} style={cardStyle}>{card}</Link>
-            : <div key={p.id} style={cardStyle}>{card}</div>
+            ? <Link key={p.id} to={p.to} className="path-card">{card}</Link>
+            : <div key={p.id} className="path-card">{card}</div>
         })}
         {shown.length === 0 && (
           <div style={{ padding: '48px 16px', textAlign: 'center' }}>
@@ -118,12 +118,12 @@ export function PathsPage() {
   )
 
   if (bp === 'desktop') return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div className="path-catalog">
       <div style={{ maxWidth: 1000, margin: '0 auto', padding: '0 48px', width: '100%', boxSizing: 'border-box', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {content}
       </div>
     </div>
   )
 
-  return <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>{content}</div>
+  return <div className="path-catalog">{content}</div>
 }

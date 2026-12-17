@@ -1,3 +1,5 @@
+import { webSecurityOpening, webSecurityProject } from './introductions/webSecurity.ts'
+import { introduce } from './introductions/chapter.ts'
 import { webSecurityCases } from './practice/webSecurity.ts'
 import { withPractice } from './practice/expand.ts'
 import type { Subject } from './content'
@@ -173,8 +175,9 @@ const original: Subject = {
 const nodes = securityCourses()
 for (const legacy of original.nodes) {
   const node = nodes.find(item => item.id === legacy.id)!
-  node.sections.unshift(...legacy.sections)
+  if (node.id === 'security') node.sections.push(...legacy.sections)
+  else node.sections.unshift(...legacy.sections)
 }
 const webSecurityBase: Subject = { ...original, nodes }
 
-export const webSecurity = withPractice(webSecurityBase, webSecurityCases)
+export const webSecurity = introduce(withPractice(webSecurityBase, webSecurityCases), webSecurityOpening, webSecurityProject)

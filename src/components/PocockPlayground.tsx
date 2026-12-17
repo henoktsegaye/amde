@@ -1,3 +1,4 @@
+import { BlockRenderer } from './BlockRenderer'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProgress } from '../context/ProgressContext'
@@ -65,6 +66,8 @@ function Workshop({ id, prefix }: { id: string; prefix: string }) {
   const progress = useProgress()
   const index = stages.findIndex(stage => playgroundLessonId(stage.id) === id)
   const stage = stages[index]
+  const application = pocockPath.nodes.find(node => node.id === 'playground')?.sections[0].lessons
+    .find(lesson => lesson.id === id)?.screens.find(screen => screen.id === id + '-application')
   const [answer, setAnswer] = useState<number | null>(null)
   const [labReady, setLabReady] = useState(false)
   const [showJournal, setShowJournal] = useState(false)
@@ -139,6 +142,10 @@ function Workshop({ id, prefix }: { id: string; prefix: string }) {
       <button className="play-primary" type="button" disabled={!!stage.exercise && !labReady} onClick={() => progress.markLessonRead(id, 4)}>Complete stage and compare</button>
     </div>}
     {done && <section className="play-artifact"><h2>Worked example · {stage.artifact}</h2><p>{stage.output}</p>
+      {application && <>
+        <h2>{application.title}</h2>
+        {application.blocks.map((block, i) => <BlockRenderer key={i} block={block} screenId={application.id} />)}
+      </>}
       {!next && <Link to="/matt-pocock-skills/practice/pocock-bookmark-capstone/pocock-ship-bookmarks">Try the independent bookmark project →</Link>}
       {next && <Link to={playgroundBase + '/' + playgroundLessonId(next.id)}>Continue · {next.title} →</Link>}
     </section>}

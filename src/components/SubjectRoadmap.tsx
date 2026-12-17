@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BookOpen, Check, CircleDot, LocateFixed, LockKeyhole } from 'lucide-react'
 import ReactFlow, {
   Background,
@@ -39,7 +39,13 @@ const cardHeight = 100
 const rowGap = 64
 
 function TopicCard({ data }: NodeProps<TopicCardData>) {
-  const { topic, hasDependents, active, onSelect } = data
+  return <TopicButton {...data} />
+}
+
+function TopicButton({ topic, active, onSelect, hasDependents, number }: Omit<TopicCardData, 'hasDependents'> & {
+  hasDependents?: boolean
+  number?: number
+}) {
   const { label, Icon } = status[topic.state]
 
   return (
@@ -51,10 +57,11 @@ function TopicCard({ data }: NodeProps<TopicCardData>) {
       aria-controls={active ? 'roadmap-topic-details' : undefined}
       onClick={(event) => onSelect(topic.id, event.currentTarget)}
     >
-      {topic.prereqs.length > 0 && <Handle type="target" position={Position.Top} isConnectable={false} />}
+      {number === undefined && topic.prereqs.length > 0 && <Handle type="target" position={Position.Top} isConnectable={false} />}
+      {number !== undefined && <span className="roadmap-topic-number">{String(number).padStart(2, '0')}</span>}
       <span className="roadmap-topic-status"><Icon size={13} aria-hidden="true" />{label}</span>
       <strong>{topic.title}</strong>
-      <span className="roadmap-topic-count">{topic.doneSections} / {topic.sections.length} sections</span>
+      <span className="roadmap-topic-count">{topic.doneSections} / {topic.sections.length} {topic.sections.length === 1 ? 'section' : 'sections'}</span>
       {hasDependents && <Handle type="source" position={Position.Bottom} isConnectable={false} />}
     </button>
   )
@@ -135,6 +142,24 @@ type SubjectRoadmapProps = {
   accent: string
   compact: boolean
   title: string
+}
+
+export function TopicCollection({ topics, selectedId, onSelect, view, title }: Pick<SubjectRoadmapProps,
+  'topics' | 'selectedId' | 'onSelect' | 'title'> & { view: 'list' | 'grid' }) {
+  const collection = useRef<HTMLOListElement>(null)
+  useLayoutEffect(() => {
+    collection.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [view, selectedId])
+
+  return (
+    <ol ref={collection} className="roadmap-collection" data-view={view} aria-label={title + ' topics'}>
+      {topics.map((topic, index) => (
+        <li key={topic.id}>
+          <TopicButton topic={topic} active={topic.id === selectedId} onSelect={onSelect} number={index + 1} />
+        </li>
+      ))}
+    </ol>
+  )
 }
 
 export function SubjectRoadmap({ topics, selectedId, onSelect, accent, compact, title }: SubjectRoadmapProps) {

@@ -29,6 +29,7 @@ export function QuizPage() {
     )
   }
 
+  if (!progress.historyReady) return <p role="status">Loading quiz progress…</p>
   const step = getSectionStep(subject, node, section, progress)
   const unlocked = isTopicUnlocked(subject, node, progress)
   if (!unlocked || step?.kind === 'lesson') {
@@ -79,7 +80,12 @@ function useQuizState(quiz: Quiz, sectionId: string) {
 
   function check() {
     if (checked || selected === null) return
-    setAnswers([...answers, { questionId: q.id, selected, correct: isCorrect }])
+    const submitted = [...answers, { questionId: q.id, selected, correct: isCorrect }]
+    setAnswers(submitted)
+    if (submitted.length === total) {
+      const correct = submitted.filter(answer => answer.correct).length
+      recordAttempt(sectionId, Math.round(correct / total * 100), correct, total, { quizId: quiz.id, version: quiz.version ?? 1, answers: submitted })
+    }
     setChecked(true)
     if (!isCorrect) setMissed([...missed, q])
   }
@@ -87,8 +93,6 @@ function useQuizState(quiz: Quiz, sectionId: string) {
   function next() {
     if (!checked || done) return
     if (current + 1 === total) {
-      const correct = total - missed.length
-      recordAttempt(sectionId, Math.round(correct / total * 100), correct, total, { quizId: quiz.id, version: quiz.version ?? 1, answers })
       setDone(true)
     } else {
       setCurrent(current + 1)
@@ -147,7 +151,7 @@ function DesktopQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subject
   const pct = Math.round((current / total) * 100)
 
   return (
-    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
+    <div className="quiz-sheet" style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
       <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, fontSize: 13, color: '#6B6B76' }}>
         <Link to={roadmap} style={{ color: '#6B6B76' }}>{subjectTitle}</Link>
         <span>›</span>
@@ -214,8 +218,8 @@ function DesktopResult({ missed, total, retry, nodeId, sectionId, subjectId, sub
   const passed = pct >= passingScore
   const continueTo = passed ? nextStep : null
   return (
-    <div style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
-      <div style={{ width: 80, height: 80, borderRadius: 999, background: passed ? '#E7F4EC' : '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 36 }}>
+    <div className="quiz-sheet" style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
+      <div className={passed ? 'quiz-celebration' : undefined} style={{ width: 80, height: 80, borderRadius: 999, background: passed ? '#E7F4EC' : '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 36 }}>
         {passed ? '✓' : '✗'}
       </div>
       <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: passed ? '#15803D' : '#EF4444', marginBottom: 8 }}>
@@ -241,7 +245,7 @@ function MobileQuiz({ quiz, sectionTitle, nodeId, sectionId, subjectId, subjectA
   if (done) return <MobileResult missed={missed} total={total} retry={retry} nodeId={nodeId} sectionId={sectionId} subjectId={subjectId} subjectAccent={subjectAccent} roadmap={roadmap} nextStep={nextStep} />
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+    <div className="quiz-sheet" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 20px 8px', flexShrink: 0 }}>
         <Link to={roadmap} aria-label="Leave quiz"
           style={{ width: 44, height: 52, borderRadius: 999, background: '#F5F5F7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -308,9 +312,9 @@ function MobileResult({ missed, total, retry, nodeId, sectionId, subjectId, subj
   const continueTo = passed ? nextStep : null
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+    <div className="quiz-sheet" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <main style={{ flex: 1, minHeight: 0, padding: '40px 20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, overflowY: 'auto' }}>
-        <div style={{ position: 'relative', width: 120, height: 120 }}>
+        <div className={passed ? 'quiz-celebration' : undefined} style={{ position: 'relative', width: 120, height: 120 }}>
           <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="58" fill={passed ? '#E7F4EC' : '#FEF2F2'} />
             <circle cx="60" cy="60" r="46" fill={passed ? '#CDE9D7' : '#FEE2E2'} />

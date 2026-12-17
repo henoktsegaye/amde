@@ -3,7 +3,7 @@ import { useBreakpoint } from '../hooks/useBreakpoint'
 import { aiEngineering } from '../data/content'
 import { useProgress } from '../context/ProgressContext'
 import { useAuthUser } from '../context/AuthContext'
-import { getPathProgress, isSectionComplete, isSectionPublished, learningPaths } from '../data/learningFlow'
+import { passingScore, getPathProgress, isSectionComplete, isSectionPublished, learningPaths } from '../data/learningFlow'
 import { learnerSettings } from '../data/learnerSettings'
 import { supabase } from '../lib/supabase'
 
@@ -21,13 +21,13 @@ export function ProgressPage() {
   const content = (
     <>
       <header style={{ padding: bp === 'desktop' ? '40px 0 24px' : '24px 20px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-        <h1 style={{ margin: 0, fontSize: bp === 'desktop' ? 28 : 26, fontWeight: 500, letterSpacing: '-0.02em', color: '#18181B' }}>Progress</h1>
+        <h1 className="progress-title" style={{ margin: 0, fontSize: bp === 'desktop' ? 28 : 26, fontWeight: 500, letterSpacing: '-0.02em', color: '#18181B' }}>Progress</h1>
         {supabase && <Link className="account-secondary" to="/account">{user ? 'Account' : 'Sign in'}</Link>}
       </header>
 
       <main style={{ flex: 1, minHeight: 0, padding: bp === 'desktop' ? '0 0 40px' : '8px 20px 16px', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
         {storageUnavailable && <p role="alert">Browser storage is unavailable. {user ? 'Keep this tab open until sync completes.' : 'Progress in this tab may be lost when you leave.'}</p>}
-        {syncStatus === 'pending' && <p role="status">Progress sync is pending. <Link to="/account" style={{ textDecoration: 'underline' }}>View sync status</Link></p>}
+        {syncStatus === 'pending' && <p role="status">{progress.pendingCount && !storageUnavailable ? `Saved on this device. ${progress.pendingCount} ${progress.pendingCount === 1 ? 'change' : 'changes'} waiting to sync.` : 'Progress sync is pending.'} <Link to="/account" style={{ textDecoration: 'underline' }}>View sync status</Link></p>}
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {[
@@ -35,7 +35,7 @@ export function ProgressPage() {
             { icon: <svg style={{ color: '#B45309' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" /></svg>, value: `${xp}`, label: 'Total XP' },
             { icon: <svg style={{ color: accent }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>, value: `${weekTotal} min`, label: 'This week' },
           ].map((s, i) => (
-            <div key={i} style={{ background: '#F5F5F7', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div key={i} className="progress-sheet" style={{ borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {s.icon}
               <span style={{ fontSize: bp === 'desktop' ? 22 : 20, fontWeight: 700, color: '#18181B' }}>{s.value}</span>
               <span style={{ fontSize: 12, color: '#6B6B76' }}>{s.label}</span>
@@ -44,7 +44,7 @@ export function ProgressPage() {
         </div>
 
         {/* Study time chart */}
-        <section style={{ background: '#F5F5F7', borderRadius: 20, padding: 16 }}>
+        <section className="progress-sheet" style={{ borderRadius: 20, padding: 16 }}>
           <h2 style={{ margin: '0 0 14px', fontSize: 14, fontWeight: 600, color: '#18181B' }}>Study time this week</h2>
           <p>{weekTotal} of {weeklyGoal} minutes · <Link to="/settings" style={{ textDecoration: 'underline' }}>Edit weekly goal</Link></p>
           <div role="img" aria-label="Minutes studied this week" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, alignItems: 'end', height: 100 }}>
@@ -59,14 +59,14 @@ export function ProgressPage() {
         </section>
 
         {learningPaths.map((subject) => {
-          const { done, total, pct } = getPathProgress(subject, progress)
+          const { done, total, pct, lessonsRead, lessonCount } = getPathProgress(subject, progress)
           if (!total) return null
           const sections = subject.nodes.flatMap((node) => node.sections).filter(isSectionPublished)
           return (
-            <section key={subject.id} style={{ background: '#F5F5F7', borderRadius: 20, padding: 16 }}>
+            <section key={subject.id} className="progress-sheet" style={{ borderRadius: 20, padding: 16 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
                 <h2 style={{ fontSize: 14, fontWeight: 600 }}>{subject.title}</h2>
-                <span style={{ fontSize: 13, color: '#6B6B76' }}>{done} of {total} sections</span>
+                <span style={{ fontSize: 13, color: '#6B6B76' }}>{lessonsRead}/{lessonCount} lessons read · {done}/{total} sections</span>
               </div>
               <div style={{ height: 7, borderRadius: 999, background: '#ECECF0', overflow: 'hidden', marginBottom: 14 }}>
                 <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: subject.accent }} />
@@ -77,7 +77,7 @@ export function ProgressPage() {
                 const started = section.lessons.some((lesson) => progress.readLessons.includes(lesson.id))
                 let label = started ? 'In progress' : 'Not started'
                 if (complete) label = 'Complete'
-                if (score !== undefined) label = `${score}% · ${complete ? 'Passed' : 'Retry'}`
+                if (score !== undefined) label = `${score}% · ${complete ? 'Passed' : `Retry · ${passingScore}% to pass`}`
                 return (
                   <div key={section.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '10px 0', borderBottom: '1px solid #ECECF0' }}>
                     <span style={{ fontSize: 14 }}>{section.title}</span>

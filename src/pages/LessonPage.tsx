@@ -118,7 +118,7 @@ function DesktopLesson({ lesson, sectionTitle, subjectTitle, subjectAccent, scre
     }
   }, [initialScreen])
   return (
-    <article ref={article} style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
+    <article className="reading-page" ref={article} style={{ maxWidth: 720, padding: '40px 48px', width: '100%', marginInline: 'auto', boxSizing: 'border-box' }}>
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, fontSize: 13, color: '#6B6B76' }}>
         <Link to={roadmap} style={{ color: '#6B6B76' }}>{subjectTitle}</Link>
@@ -207,8 +207,8 @@ function MobileLesson({ lesson, sectionTitle, subjectAccent, screenId, onScreen,
         {sectionTitle} · {lesson.title}
       </div>
 
-      <main data-lesson-text ref={scroll} style={{ flex: 1, minHeight: 0, padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
-        <h1 id={screen.id} style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.02em' }}>{screen.title}</h1>
+      <main className="reading-page" data-lesson-text ref={scroll} style={{ flex: 1, minHeight: 0, padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
+        <h1 key={screen.id} id={screen.id} style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.02em' }}>{screen.title}</h1>
         {screen.blocks.map((block, i) => (
           <BlockRenderer key={i} block={block} screenId={screen.id} />
         ))}

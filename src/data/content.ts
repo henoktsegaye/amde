@@ -1,3 +1,6 @@
+import { webDevelopmentOpening, webDevelopmentProject } from './introductions/webDevelopment.ts'
+import { aiEngineeringOpening, aiEngineeringProject } from './introductions/aiEngineering.ts'
+import { introduce } from './introductions/chapter.ts'
 import { webDevelopmentCases } from './practice/webDevelopment.ts'
 import { aiEngineeringCases } from './practice/aiEngineering.ts'
 import { withPractice } from './practice/expand.ts'
@@ -2214,6 +2217,14 @@ dig www.github.com CNAME +short` },
       ],
     },
 
+    {
+      id: 'accessibility',
+      title: 'Accessibility',
+      prereqs: ['html'],
+      sections: [
+        { id: 'accessibility-intro', title: 'Accessibility', lessons: [{ id: 'accessibility-lesson', title: 'Accessibility', minutes: 5, screens: [] }], quiz: { id: 'accessibility-quiz', questions: [] } },
+      ],
+    },
     // ─────────────────────────────────────────────────────────────
     // Node 3 — CSS
     // ─────────────────────────────────────────────────────────────
@@ -2857,9 +2868,6 @@ git log --oneline --graph` },
       ],
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // Stubs — remaining roadmap.sh/frontend nodes, in roadmap order
-    // ─────────────────────────────────────────────────────────────
     {
       id: 'vcs-hosting',
       title: 'VCS hosting',
@@ -2881,88 +2889,11 @@ git log --oneline --graph` },
       ],
     },
     {
-      id: 'css-frameworks',
-      title: 'CSS frameworks',
-      prereqs: ['css', 'package-managers'],
+      id: 'type-checkers',
+      title: 'Type checkers',
+      prereqs: ['javascript'],
       sections: [
-        { id: 'css-frameworks-tailwind', title: 'Tailwind', lessons: [{ id: 'css-frameworks-tailwind-lesson', title: 'Tailwind', minutes: 5, screens: [] }], quiz: { id: 'css-frameworks-tailwind-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'learn-a-framework',
-      title: 'Learn a framework',
-      prereqs: ['javascript', 'package-managers'],
-      sections: [
-        { id: 'framework-react', title: 'React', lessons: [{ id: 'framework-react-lesson', title: 'React', minutes: 5, screens: [] }], quiz: { id: 'framework-react-quiz', questions: [] } },
-        { id: 'framework-vue', title: 'Vue.js', lessons: [{ id: 'framework-vue-lesson', title: 'Vue.js', minutes: 5, screens: [] }], quiz: { id: 'framework-vue-quiz', questions: [] } },
-        { id: 'framework-angular', title: 'Angular', lessons: [{ id: 'framework-angular-lesson', title: 'Angular', minutes: 5, screens: [] }], quiz: { id: 'framework-angular-quiz', questions: [] } },
-        { id: 'framework-svelte', title: 'Svelte', lessons: [{ id: 'framework-svelte-lesson', title: 'Svelte', minutes: 5, screens: [] }], quiz: { id: 'framework-svelte-quiz', questions: [] } },
-        { id: 'framework-solid', title: 'Solid JS', lessons: [{ id: 'framework-solid-lesson', title: 'Solid JS', minutes: 5, screens: [] }], quiz: { id: 'framework-solid-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'ai-assisted-coding',
-      title: 'AI assisted coding',
-      prereqs: ['learn-a-framework'],
-      sections: [
-        { id: 'ai-how-llms-work', title: 'How LLMs work', lessons: [{ id: 'ai-how-llms-work-lesson', title: 'How LLMs work', minutes: 5, screens: [] }], quiz: { id: 'ai-how-llms-work-quiz', questions: [] } },
-        { id: 'ai-vs-traditional', title: 'AI vs traditional coding', lessons: [{ id: 'ai-vs-traditional-lesson', title: 'AI vs traditional coding', minutes: 5, screens: [] }], quiz: { id: 'ai-vs-traditional-quiz', questions: [] } },
-        { id: 'ai-applications', title: 'Applications', lessons: [{ id: 'ai-applications-lesson', title: 'Applications', minutes: 5, screens: [] }], quiz: { id: 'ai-applications-quiz', questions: [] } },
-        { id: 'ai-code-reviews', title: 'Code reviews', lessons: [{ id: 'ai-code-reviews-lesson', title: 'Code reviews', minutes: 5, screens: [] }], quiz: { id: 'ai-code-reviews-quiz', questions: [] } },
-        { id: 'ai-refactoring', title: 'Refactoring', lessons: [{ id: 'ai-refactoring-lesson', title: 'Refactoring', minutes: 5, screens: [] }], quiz: { id: 'ai-refactoring-quiz', questions: [] } },
-        { id: 'ai-docs-generation', title: 'Docs generation', lessons: [{ id: 'ai-docs-generation-lesson', title: 'Docs generation', minutes: 5, screens: [] }], quiz: { id: 'ai-docs-generation-quiz', questions: [] } },
-        { id: 'ai-tool-claude-code', title: 'Claude Code', lessons: [{ id: 'ai-tool-claude-code-lesson', title: 'Claude Code', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-claude-code-quiz', questions: [] } },
-        { id: 'ai-tool-cursor', title: 'Cursor', lessons: [{ id: 'ai-tool-cursor-lesson', title: 'Cursor', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-cursor-quiz', questions: [] } },
-        { id: 'ai-tool-copilot', title: 'Copilot', lessons: [{ id: 'ai-tool-copilot-lesson', title: 'Copilot', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-copilot-quiz', questions: [] } },
-        { id: 'ai-tool-antigravity', title: 'Antigravity', lessons: [{ id: 'ai-tool-antigravity-lesson', title: 'Antigravity', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-antigravity-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'prompting-techniques',
-      title: 'Prompting techniques',
-      prereqs: ['ai-assisted-coding'],
-      sections: [
-        { id: 'prompting-techniques-intro', title: 'Prompting techniques', lessons: [{ id: 'prompting-techniques-lesson', title: 'Prompting techniques', minutes: 5, screens: [] }], quiz: { id: 'prompting-techniques-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'agents',
-      title: 'Agents',
-      prereqs: ['prompting-techniques'],
-      sections: [
-        { id: 'agents-intro', title: 'Agents', lessons: [{ id: 'agents-lesson', title: 'Agents', minutes: 5, screens: [] }], quiz: { id: 'agents-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'mcp',
-      title: 'MCP',
-      prereqs: ['agents'],
-      sections: [
-        { id: 'mcp-intro', title: 'MCP', lessons: [{ id: 'mcp-lesson', title: 'MCP', minutes: 5, screens: [] }], quiz: { id: 'mcp-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'skills',
-      title: 'Skills',
-      prereqs: ['agents'],
-      sections: agentSkillSections,
-    },
-    {
-      id: 'implementing-ai',
-      title: 'Implementing AI',
-      prereqs: ['ai-assisted-coding'],
-      sections: [
-        { id: 'implementing-ai-gemini', title: 'Gemini', lessons: [{ id: 'implementing-ai-gemini-lesson', title: 'Gemini', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-gemini-quiz', questions: [] } },
-        { id: 'implementing-ai-openai', title: 'OpenAI', lessons: [{ id: 'implementing-ai-openai-lesson', title: 'OpenAI', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-openai-quiz', questions: [] } },
-        { id: 'implementing-ai-anthropic', title: 'Anthropic', lessons: [{ id: 'implementing-ai-anthropic-lesson', title: 'Anthropic', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-anthropic-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'auth-strategies',
-      title: 'Auth strategies',
-      prereqs: ['learn-a-framework'],
-      sections: [
-        { id: 'auth-strategies-intro', title: 'Auth strategies', lessons: [{ id: 'auth-strategies-lesson', title: 'Auth strategies', minutes: 5, screens: [] }], quiz: { id: 'auth-strategies-quiz', questions: [] } },
+        { id: 'type-checkers-intro', title: 'Type checkers', lessons: [{ id: 'type-checkers-lesson', title: 'Type checkers', minutes: 5, screens: [] }], quiz: { id: 'type-checkers-quiz', questions: [] } },
       ],
     },
     {
@@ -2989,86 +2920,25 @@ git log --oneline --graph` },
       ],
     },
     {
-      id: 'web-security',
-      title: 'Web security',
-      prereqs: ['javascript'],
+      id: 'css-frameworks',
+      title: 'CSS frameworks',
+      prereqs: ['css', 'package-managers'],
       sections: [
-        { id: 'web-security-cors', title: 'CORS', lessons: [{ id: 'web-security-cors-lesson', title: 'CORS', minutes: 5, screens: [] }], quiz: { id: 'web-security-cors-quiz', questions: [] } },
-        { id: 'web-security-https', title: 'HTTPS', lessons: [{ id: 'web-security-https-lesson', title: 'HTTPS', minutes: 5, screens: [] }], quiz: { id: 'web-security-https-quiz', questions: [] } },
-        { id: 'web-security-csp', title: 'CSP', lessons: [{ id: 'web-security-csp-lesson', title: 'CSP', minutes: 5, screens: [] }], quiz: { id: 'web-security-csp-quiz', questions: [] } },
-        { id: 'web-security-owasp', title: 'OWASP risks', lessons: [{ id: 'web-security-owasp-lesson', title: 'OWASP risks', minutes: 5, screens: [] }], quiz: { id: 'web-security-owasp-quiz', questions: [] } },
+        { id: 'css-frameworks-tailwind', title: 'Tailwind', lessons: [{ id: 'css-frameworks-tailwind-lesson', title: 'Tailwind', minutes: 5, screens: [] }], quiz: { id: 'css-frameworks-tailwind-quiz', questions: [] } },
       ],
     },
     {
-      id: 'testing',
-      title: 'Testing',
-      prereqs: ['learn-a-framework'],
+      id: 'learn-a-framework',
+      title: 'Learn a framework',
+      prereqs: ['javascript', 'package-managers'],
       sections: [
-        { id: 'testing-vitest', title: 'Vitest', lessons: [{ id: 'testing-vitest-lesson', title: 'Vitest', minutes: 5, screens: [] }], quiz: { id: 'testing-vitest-quiz', questions: [] } },
-        { id: 'testing-playwright', title: 'Playwright', lessons: [{ id: 'testing-playwright-lesson', title: 'Playwright', minutes: 5, screens: [] }], quiz: { id: 'testing-playwright-quiz', questions: [] } },
-        { id: 'testing-cypress', title: 'Cypress', lessons: [{ id: 'testing-cypress-lesson', title: 'Cypress', minutes: 5, screens: [] }], quiz: { id: 'testing-cypress-quiz', questions: [] } },
-        { id: 'testing-jest', title: 'Jest', lessons: [{ id: 'testing-jest-lesson', title: 'Jest', minutes: 5, screens: [] }], quiz: { id: 'testing-jest-quiz', questions: [] } },
+        { id: 'framework-react', title: 'React', lessons: [{ id: 'framework-react-lesson', title: 'React', minutes: 5, screens: [] }], quiz: { id: 'framework-react-quiz', questions: [] } },
+        { id: 'framework-vue', title: 'Vue.js', lessons: [{ id: 'framework-vue-lesson', title: 'Vue.js', minutes: 5, screens: [] }], quiz: { id: 'framework-vue-quiz', questions: [] } },
+        { id: 'framework-angular', title: 'Angular', lessons: [{ id: 'framework-angular-lesson', title: 'Angular', minutes: 5, screens: [] }], quiz: { id: 'framework-angular-quiz', questions: [] } },
+        { id: 'framework-svelte', title: 'Svelte', lessons: [{ id: 'framework-svelte-lesson', title: 'Svelte', minutes: 5, screens: [] }], quiz: { id: 'framework-svelte-quiz', questions: [] } },
+        { id: 'framework-solid', title: 'Solid JS', lessons: [{ id: 'framework-solid-lesson', title: 'Solid JS', minutes: 5, screens: [] }], quiz: { id: 'framework-solid-quiz', questions: [] } },
       ],
     },
-    {
-      id: 'web-apis',
-      title: 'Web APIs',
-      prereqs: ['javascript'],
-      sections: [
-        { id: 'web-apis-intro', title: 'Web APIs', lessons: [{ id: 'web-apis-lesson', title: 'Web APIs', minutes: 5, screens: [] }], quiz: { id: 'web-apis-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'ssr',
-      title: 'Server-side rendering',
-      prereqs: ['learn-a-framework'],
-      sections: [
-        { id: 'ssr-nextjs', title: 'Next.js', lessons: [{ id: 'ssr-nextjs-lesson', title: 'Next.js', minutes: 5, screens: [] }], quiz: { id: 'ssr-nextjs-quiz', questions: [] } },
-        { id: 'ssr-tanstack-start', title: 'Tanstack Start', lessons: [{ id: 'ssr-tanstack-start-lesson', title: 'Tanstack Start', minutes: 5, screens: [] }], quiz: { id: 'ssr-tanstack-start-quiz', questions: [] } },
-        { id: 'ssr-react-router', title: 'react-router', lessons: [{ id: 'ssr-react-router-lesson', title: 'react-router', minutes: 5, screens: [] }], quiz: { id: 'ssr-react-router-quiz', questions: [] } },
-        { id: 'ssr-astro', title: 'Astro', lessons: [{ id: 'ssr-astro-lesson', title: 'Astro', minutes: 5, screens: [] }], quiz: { id: 'ssr-astro-quiz', questions: [] } },
-        { id: 'ssr-nuxt', title: 'Nuxt.js', lessons: [{ id: 'ssr-nuxt-lesson', title: 'Nuxt.js', minutes: 5, screens: [] }], quiz: { id: 'ssr-nuxt-quiz', questions: [] } },
-        { id: 'ssr-sveltekit', title: 'SvelteKit', lessons: [{ id: 'ssr-sveltekit-lesson', title: 'SvelteKit', minutes: 5, screens: [] }], quiz: { id: 'ssr-sveltekit-quiz', questions: [] } },
-        { id: 'ssr-angular', title: 'Angular', lessons: [{ id: 'ssr-angular-lesson', title: 'Angular', minutes: 5, screens: [] }], quiz: { id: 'ssr-angular-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'deployment',
-      title: 'Deployment',
-      prereqs: ['vcs-hosting', 'module-bundlers'],
-      sections: [
-        { id: 'deployment-github-pages', title: 'GitHub Pages', lessons: [{ id: 'deployment-github-pages-lesson', title: 'GitHub Pages', minutes: 5, screens: [] }], quiz: { id: 'deployment-github-pages-quiz', questions: [] } },
-        { id: 'deployment-vercel', title: 'Vercel', lessons: [{ id: 'deployment-vercel-lesson', title: 'Vercel', minutes: 5, screens: [] }], quiz: { id: 'deployment-vercel-quiz', questions: [] } },
-        { id: 'deployment-netlify', title: 'Netlify', lessons: [{ id: 'deployment-netlify-lesson', title: 'Netlify', minutes: 5, screens: [] }], quiz: { id: 'deployment-netlify-quiz', questions: [] } },
-        { id: 'deployment-cloudflare', title: 'Cloudflare', lessons: [{ id: 'deployment-cloudflare-lesson', title: 'Cloudflare', minutes: 5, screens: [] }], quiz: { id: 'deployment-cloudflare-quiz', questions: [] } },
-        { id: 'deployment-railway', title: 'Railway', lessons: [{ id: 'deployment-railway-lesson', title: 'Railway', minutes: 5, screens: [] }], quiz: { id: 'deployment-railway-quiz', questions: [] } },
-        { id: 'deployment-render', title: 'Render', lessons: [{ id: 'deployment-render-lesson', title: 'Render', minutes: 5, screens: [] }], quiz: { id: 'deployment-render-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'type-checkers',
-      title: 'Type checkers',
-      prereqs: ['javascript'],
-      sections: [
-        { id: 'type-checkers-intro', title: 'Type checkers', lessons: [{ id: 'type-checkers-lesson', title: 'Type checkers', minutes: 5, screens: [] }], quiz: { id: 'type-checkers-quiz', questions: [] } },
-      ],
-    },
-    {
-      id: 'ssg',
-      title: 'Static site generators',
-      prereqs: ['learn-a-framework'],
-      sections: [
-        { id: 'ssg-astro', title: 'Astro', lessons: [{ id: 'ssg-astro-lesson', title: 'Astro', minutes: 5, screens: [] }], quiz: { id: 'ssg-astro-quiz', questions: [] } },
-        { id: 'ssg-nextjs', title: 'Next.js', lessons: [{ id: 'ssg-nextjs-lesson', title: 'Next.js', minutes: 5, screens: [] }], quiz: { id: 'ssg-nextjs-quiz', questions: [] } },
-        { id: 'ssg-vuepress', title: 'Vuepress', lessons: [{ id: 'ssg-vuepress-lesson', title: 'Vuepress', minutes: 5, screens: [] }], quiz: { id: 'ssg-vuepress-quiz', questions: [] } },
-        { id: 'ssg-eleventy', title: 'Eleventy', lessons: [{ id: 'ssg-eleventy-lesson', title: 'Eleventy', minutes: 5, screens: [] }], quiz: { id: 'ssg-eleventy-quiz', questions: [] } },
-        { id: 'ssg-nuxt', title: 'Nuxt.js', lessons: [{ id: 'ssg-nuxt-lesson', title: 'Nuxt.js', minutes: 5, screens: [] }], quiz: { id: 'ssg-nuxt-quiz', questions: [] } },
-      ],
-    },
-    // ─────────────────────────────────────────────────────────────
-    // Design systems — the roadmap.sh node has no sub-topics; sections
-    // split it into foundations, tokens, and components.
-    // ─────────────────────────────────────────────────────────────
     {
       id: 'design-systems',
       title: 'Design systems',
@@ -3313,18 +3183,6 @@ body { background: var(--color-bg); color: var(--color-text); }` },
       ],
     },
     {
-      id: 'performance',
-      title: 'Performance',
-      prereqs: ['javascript'],
-      sections: [
-        { id: 'performance-lighthouse', title: 'Lighthouse', lessons: [{ id: 'performance-lighthouse-lesson', title: 'Lighthouse', minutes: 5, screens: [] }], quiz: { id: 'performance-lighthouse-quiz', questions: [] } },
-        { id: 'performance-devtools', title: 'DevTools usage', lessons: [{ id: 'performance-devtools-lesson', title: 'DevTools usage', minutes: 5, screens: [] }], quiz: { id: 'performance-devtools-quiz', questions: [] } },
-        { id: 'performance-service-workers', title: 'Service workers', lessons: [{ id: 'performance-service-workers-lesson', title: 'Service workers', minutes: 5, screens: [] }], quiz: { id: 'performance-service-workers-quiz', questions: [] } },
-        { id: 'performance-cache-control', title: 'Cache-Control', lessons: [{ id: 'performance-cache-control-lesson', title: 'Cache-Control', minutes: 5, screens: [] }], quiz: { id: 'performance-cache-control-quiz', questions: [] } },
-        { id: 'performance-streamed-responses', title: 'Streamed responses', lessons: [{ id: 'performance-streamed-responses-lesson', title: 'Streamed responses', minutes: 5, screens: [] }], quiz: { id: 'performance-streamed-responses-quiz', questions: [] } },
-      ],
-    },
-    {
       id: 'web-components',
       title: 'Web components',
       prereqs: ['javascript'],
@@ -3332,6 +3190,44 @@ body { background: var(--color-bg); color: var(--color-text); }` },
         { id: 'web-components-templates', title: 'HTML templates', lessons: [{ id: 'web-components-templates-lesson', title: 'HTML templates', minutes: 5, screens: [] }], quiz: { id: 'web-components-templates-quiz', questions: [] } },
         { id: 'web-components-custom-elements', title: 'Custom elements', lessons: [{ id: 'web-components-custom-elements-lesson', title: 'Custom elements', minutes: 5, screens: [] }], quiz: { id: 'web-components-custom-elements-quiz', questions: [] } },
         { id: 'web-components-shadow-dom', title: 'Shadow DOM', lessons: [{ id: 'web-components-shadow-dom-lesson', title: 'Shadow DOM', minutes: 5, screens: [] }], quiz: { id: 'web-components-shadow-dom-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'web-apis',
+      title: 'Web APIs',
+      prereqs: ['javascript'],
+      sections: [
+        { id: 'web-apis-intro', title: 'Web APIs', lessons: [{ id: 'web-apis-lesson', title: 'Web APIs', minutes: 5, screens: [] }], quiz: { id: 'web-apis-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'auth-strategies',
+      title: 'Auth strategies',
+      prereqs: ['learn-a-framework'],
+      sections: [
+        { id: 'auth-strategies-intro', title: 'Auth strategies', lessons: [{ id: 'auth-strategies-lesson', title: 'Auth strategies', minutes: 5, screens: [] }], quiz: { id: 'auth-strategies-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'web-security',
+      title: 'Web security',
+      prereqs: ['javascript'],
+      sections: [
+        { id: 'web-security-cors', title: 'CORS', lessons: [{ id: 'web-security-cors-lesson', title: 'CORS', minutes: 5, screens: [] }], quiz: { id: 'web-security-cors-quiz', questions: [] } },
+        { id: 'web-security-https', title: 'HTTPS', lessons: [{ id: 'web-security-https-lesson', title: 'HTTPS', minutes: 5, screens: [] }], quiz: { id: 'web-security-https-quiz', questions: [] } },
+        { id: 'web-security-csp', title: 'CSP', lessons: [{ id: 'web-security-csp-lesson', title: 'CSP', minutes: 5, screens: [] }], quiz: { id: 'web-security-csp-quiz', questions: [] } },
+        { id: 'web-security-owasp', title: 'OWASP risks', lessons: [{ id: 'web-security-owasp-lesson', title: 'OWASP risks', minutes: 5, screens: [] }], quiz: { id: 'web-security-owasp-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'testing',
+      title: 'Testing',
+      prereqs: ['learn-a-framework'],
+      sections: [
+        { id: 'testing-vitest', title: 'Vitest', lessons: [{ id: 'testing-vitest-lesson', title: 'Vitest', minutes: 5, screens: [] }], quiz: { id: 'testing-vitest-quiz', questions: [] } },
+        { id: 'testing-playwright', title: 'Playwright', lessons: [{ id: 'testing-playwright-lesson', title: 'Playwright', minutes: 5, screens: [] }], quiz: { id: 'testing-playwright-quiz', questions: [] } },
+        { id: 'testing-cypress', title: 'Cypress', lessons: [{ id: 'testing-cypress-lesson', title: 'Cypress', minutes: 5, screens: [] }], quiz: { id: 'testing-cypress-quiz', questions: [] } },
+        { id: 'testing-jest', title: 'Jest', lessons: [{ id: 'testing-jest-lesson', title: 'Jest', minutes: 5, screens: [] }], quiz: { id: 'testing-jest-quiz', questions: [] } },
       ],
     },
     {
@@ -3344,11 +3240,58 @@ body { background: var(--color-bg); color: var(--color-text); }` },
       ],
     },
     {
-      id: 'accessibility',
-      title: 'Accessibility',
-      prereqs: ['html'],
+      id: 'ssr',
+      title: 'Server-side rendering',
+      prereqs: ['learn-a-framework'],
       sections: [
-        { id: 'accessibility-intro', title: 'Accessibility', lessons: [{ id: 'accessibility-lesson', title: 'Accessibility', minutes: 5, screens: [] }], quiz: { id: 'accessibility-quiz', questions: [] } },
+        { id: 'ssr-nextjs', title: 'Next.js', lessons: [{ id: 'ssr-nextjs-lesson', title: 'Next.js', minutes: 5, screens: [] }], quiz: { id: 'ssr-nextjs-quiz', questions: [] } },
+        { id: 'ssr-tanstack-start', title: 'Tanstack Start', lessons: [{ id: 'ssr-tanstack-start-lesson', title: 'Tanstack Start', minutes: 5, screens: [] }], quiz: { id: 'ssr-tanstack-start-quiz', questions: [] } },
+        { id: 'ssr-react-router', title: 'react-router', lessons: [{ id: 'ssr-react-router-lesson', title: 'react-router', minutes: 5, screens: [] }], quiz: { id: 'ssr-react-router-quiz', questions: [] } },
+        { id: 'ssr-astro', title: 'Astro', lessons: [{ id: 'ssr-astro-lesson', title: 'Astro', minutes: 5, screens: [] }], quiz: { id: 'ssr-astro-quiz', questions: [] } },
+        { id: 'ssr-nuxt', title: 'Nuxt.js', lessons: [{ id: 'ssr-nuxt-lesson', title: 'Nuxt.js', minutes: 5, screens: [] }], quiz: { id: 'ssr-nuxt-quiz', questions: [] } },
+        { id: 'ssr-sveltekit', title: 'SvelteKit', lessons: [{ id: 'ssr-sveltekit-lesson', title: 'SvelteKit', minutes: 5, screens: [] }], quiz: { id: 'ssr-sveltekit-quiz', questions: [] } },
+        { id: 'ssr-angular', title: 'Angular', lessons: [{ id: 'ssr-angular-lesson', title: 'Angular', minutes: 5, screens: [] }], quiz: { id: 'ssr-angular-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'ssg',
+      title: 'Static site generators',
+      prereqs: ['learn-a-framework'],
+      sections: [
+        { id: 'ssg-astro', title: 'Astro', lessons: [{ id: 'ssg-astro-lesson', title: 'Astro', minutes: 5, screens: [] }], quiz: { id: 'ssg-astro-quiz', questions: [] } },
+        { id: 'ssg-nextjs', title: 'Next.js', lessons: [{ id: 'ssg-nextjs-lesson', title: 'Next.js', minutes: 5, screens: [] }], quiz: { id: 'ssg-nextjs-quiz', questions: [] } },
+        { id: 'ssg-vuepress', title: 'Vuepress', lessons: [{ id: 'ssg-vuepress-lesson', title: 'Vuepress', minutes: 5, screens: [] }], quiz: { id: 'ssg-vuepress-quiz', questions: [] } },
+        { id: 'ssg-eleventy', title: 'Eleventy', lessons: [{ id: 'ssg-eleventy-lesson', title: 'Eleventy', minutes: 5, screens: [] }], quiz: { id: 'ssg-eleventy-quiz', questions: [] } },
+        { id: 'ssg-nuxt', title: 'Nuxt.js', lessons: [{ id: 'ssg-nuxt-lesson', title: 'Nuxt.js', minutes: 5, screens: [] }], quiz: { id: 'ssg-nuxt-quiz', questions: [] } },
+      ],
+    },
+    // ─────────────────────────────────────────────────────────────
+    // Design systems — the roadmap.sh node has no sub-topics; sections
+    // split it into foundations, tokens, and components.
+    // ─────────────────────────────────────────────────────────────
+    {
+      id: 'deployment',
+      title: 'Deployment',
+      prereqs: ['vcs-hosting', 'module-bundlers'],
+      sections: [
+        { id: 'deployment-github-pages', title: 'GitHub Pages', lessons: [{ id: 'deployment-github-pages-lesson', title: 'GitHub Pages', minutes: 5, screens: [] }], quiz: { id: 'deployment-github-pages-quiz', questions: [] } },
+        { id: 'deployment-vercel', title: 'Vercel', lessons: [{ id: 'deployment-vercel-lesson', title: 'Vercel', minutes: 5, screens: [] }], quiz: { id: 'deployment-vercel-quiz', questions: [] } },
+        { id: 'deployment-netlify', title: 'Netlify', lessons: [{ id: 'deployment-netlify-lesson', title: 'Netlify', minutes: 5, screens: [] }], quiz: { id: 'deployment-netlify-quiz', questions: [] } },
+        { id: 'deployment-cloudflare', title: 'Cloudflare', lessons: [{ id: 'deployment-cloudflare-lesson', title: 'Cloudflare', minutes: 5, screens: [] }], quiz: { id: 'deployment-cloudflare-quiz', questions: [] } },
+        { id: 'deployment-railway', title: 'Railway', lessons: [{ id: 'deployment-railway-lesson', title: 'Railway', minutes: 5, screens: [] }], quiz: { id: 'deployment-railway-quiz', questions: [] } },
+        { id: 'deployment-render', title: 'Render', lessons: [{ id: 'deployment-render-lesson', title: 'Render', minutes: 5, screens: [] }], quiz: { id: 'deployment-render-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'performance',
+      title: 'Performance',
+      prereqs: ['javascript'],
+      sections: [
+        { id: 'performance-lighthouse', title: 'Lighthouse', lessons: [{ id: 'performance-lighthouse-lesson', title: 'Lighthouse', minutes: 5, screens: [] }], quiz: { id: 'performance-lighthouse-quiz', questions: [] } },
+        { id: 'performance-devtools', title: 'DevTools usage', lessons: [{ id: 'performance-devtools-lesson', title: 'DevTools usage', minutes: 5, screens: [] }], quiz: { id: 'performance-devtools-quiz', questions: [] } },
+        { id: 'performance-service-workers', title: 'Service workers', lessons: [{ id: 'performance-service-workers-lesson', title: 'Service workers', minutes: 5, screens: [] }], quiz: { id: 'performance-service-workers-quiz', questions: [] } },
+        { id: 'performance-cache-control', title: 'Cache-Control', lessons: [{ id: 'performance-cache-control-lesson', title: 'Cache-Control', minutes: 5, screens: [] }], quiz: { id: 'performance-cache-control-quiz', questions: [] } },
+        { id: 'performance-streamed-responses', title: 'Streamed responses', lessons: [{ id: 'performance-streamed-responses-lesson', title: 'Streamed responses', minutes: 5, screens: [] }], quiz: { id: 'performance-streamed-responses-quiz', questions: [] } },
       ],
     },
     {
@@ -3357,6 +3300,63 @@ body { background: var(--color-bg); color: var(--color-text); }` },
       prereqs: ['performance'],
       sections: [
         { id: 'pwas-intro', title: 'PWAs', lessons: [{ id: 'pwas-lesson', title: 'PWAs', minutes: 5, screens: [] }], quiz: { id: 'pwas-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'ai-assisted-coding',
+      title: 'AI assisted coding',
+      prereqs: ['learn-a-framework'],
+      sections: [
+        { id: 'ai-how-llms-work', title: 'How LLMs work', lessons: [{ id: 'ai-how-llms-work-lesson', title: 'How LLMs work', minutes: 5, screens: [] }], quiz: { id: 'ai-how-llms-work-quiz', questions: [] } },
+        { id: 'ai-vs-traditional', title: 'AI vs traditional coding', lessons: [{ id: 'ai-vs-traditional-lesson', title: 'AI vs traditional coding', minutes: 5, screens: [] }], quiz: { id: 'ai-vs-traditional-quiz', questions: [] } },
+        { id: 'ai-applications', title: 'Applications', lessons: [{ id: 'ai-applications-lesson', title: 'Applications', minutes: 5, screens: [] }], quiz: { id: 'ai-applications-quiz', questions: [] } },
+        { id: 'ai-code-reviews', title: 'Code reviews', lessons: [{ id: 'ai-code-reviews-lesson', title: 'Code reviews', minutes: 5, screens: [] }], quiz: { id: 'ai-code-reviews-quiz', questions: [] } },
+        { id: 'ai-refactoring', title: 'Refactoring', lessons: [{ id: 'ai-refactoring-lesson', title: 'Refactoring', minutes: 5, screens: [] }], quiz: { id: 'ai-refactoring-quiz', questions: [] } },
+        { id: 'ai-docs-generation', title: 'Docs generation', lessons: [{ id: 'ai-docs-generation-lesson', title: 'Docs generation', minutes: 5, screens: [] }], quiz: { id: 'ai-docs-generation-quiz', questions: [] } },
+        { id: 'ai-tool-claude-code', title: 'Claude Code', lessons: [{ id: 'ai-tool-claude-code-lesson', title: 'Claude Code', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-claude-code-quiz', questions: [] } },
+        { id: 'ai-tool-cursor', title: 'Cursor', lessons: [{ id: 'ai-tool-cursor-lesson', title: 'Cursor', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-cursor-quiz', questions: [] } },
+        { id: 'ai-tool-copilot', title: 'Copilot', lessons: [{ id: 'ai-tool-copilot-lesson', title: 'Copilot', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-copilot-quiz', questions: [] } },
+        { id: 'ai-tool-antigravity', title: 'Antigravity', lessons: [{ id: 'ai-tool-antigravity-lesson', title: 'Antigravity', minutes: 5, screens: [] }], quiz: { id: 'ai-tool-antigravity-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'prompting-techniques',
+      title: 'Prompting techniques',
+      prereqs: ['ai-assisted-coding'],
+      sections: [
+        { id: 'prompting-techniques-intro', title: 'Prompting techniques', lessons: [{ id: 'prompting-techniques-lesson', title: 'Prompting techniques', minutes: 5, screens: [] }], quiz: { id: 'prompting-techniques-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'agents',
+      title: 'Agents',
+      prereqs: ['prompting-techniques'],
+      sections: [
+        { id: 'agents-intro', title: 'Agents', lessons: [{ id: 'agents-lesson', title: 'Agents', minutes: 5, screens: [] }], quiz: { id: 'agents-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'mcp',
+      title: 'MCP',
+      prereqs: ['agents'],
+      sections: [
+        { id: 'mcp-intro', title: 'MCP', lessons: [{ id: 'mcp-lesson', title: 'MCP', minutes: 5, screens: [] }], quiz: { id: 'mcp-quiz', questions: [] } },
+      ],
+    },
+    {
+      id: 'skills',
+      title: 'Skills',
+      prereqs: ['agents'],
+      sections: agentSkillSections,
+    },
+    {
+      id: 'implementing-ai',
+      title: 'Implementing AI',
+      prereqs: ['ai-assisted-coding'],
+      sections: [
+        { id: 'implementing-ai-gemini', title: 'Gemini', lessons: [{ id: 'implementing-ai-gemini-lesson', title: 'Gemini', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-gemini-quiz', questions: [] } },
+        { id: 'implementing-ai-openai', title: 'OpenAI', lessons: [{ id: 'implementing-ai-openai-lesson', title: 'OpenAI', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-openai-quiz', questions: [] } },
+        { id: 'implementing-ai-anthropic', title: 'Anthropic', lessons: [{ id: 'implementing-ai-anthropic-lesson', title: 'Anthropic', minutes: 5, screens: [] }], quiz: { id: 'implementing-ai-anthropic-quiz', questions: [] } },
       ],
     },
     {
@@ -3392,9 +3392,9 @@ import { criticalThinking } from './criticalThinking'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-export const aiEngineering = withPractice(aiEngineeringBase, aiEngineeringCases)
+export const aiEngineering = introduce(withPractice(aiEngineeringBase, aiEngineeringCases), aiEngineeringOpening, aiEngineeringProject)
 
-export const webDevelopment = withPractice(webDevelopmentBase, webDevelopmentCases)
+export const webDevelopment = introduce(withPractice(webDevelopmentBase, webDevelopmentCases), webDevelopmentOpening, webDevelopmentProject)
 
 const subjectsById: Record<string, Subject> = {
   [aiEngineering.id]: aiEngineering,

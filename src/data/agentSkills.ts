@@ -1,3 +1,5 @@
+import { pocockPathOpening, pocockPathProject } from './introductions/pocockPath.ts'
+import { introduce } from './introductions/chapter.ts'
 import { pocockPathCases } from './practice/pocockPath.ts'
 import { withPractice } from './practice/expand.ts'
 import type { Section, Subject } from './content'
@@ -151,8 +153,9 @@ const pocockPathBase: Subject = {
   accent: '#6A5AE0',
   tint: 'rgba(106,90,224,0.12)',
   nodes: [
-    { id: 'workflow', title: 'Start here · Choose your next engineering step', prereqs: [], sections: [workflow] },
-    pocockRepoLab,
+    { id: 'workflow', title: 'Choose your next engineering step', prereqs: [], sections: [workflow] },
+    ...pocockFieldGuide,
+    { ...pocockRepoLab, prereqs: ['maintenance'] },
     playgroundTopic,
     {
       id: 'practice', title: 'Practice decisions and ship a different feature', prereqs: ['playground'],
@@ -170,7 +173,6 @@ const pocockPathBase: Subject = {
         quiz: { id: 'pocock-simulation-quiz', questions: [] },
       }, pocockCapstone],
     },
-    ...pocockFieldGuide,
   ],
 }
 
@@ -182,4 +184,4 @@ export function movedPocockLesson(path: string) {
   return '/matt-pocock-skills/workflow/matt-pocock-skills/' + lesson
 }
 
-export const pocockPath = withPractice(pocockPathBase, pocockPathCases)
+export const pocockPath = introduce(withPractice(pocockPathBase, pocockPathCases), pocockPathOpening, pocockPathProject)

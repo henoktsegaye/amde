@@ -109,9 +109,7 @@
 .study-note-actions { gap: 0; }
 
 @media (max-width: 899px) {
-  .study-launcher, .study-panel { right: max(12px, calc((100vw - 480px) / 2 + 12px)); }
-  .study-launcher { bottom: 96px; }
-  .study-launcher.in-lesson { bottom: 178px; }
+  .study-panel { right: max(12px, calc((100vw - 480px) / 2 + 12px)); }
   .study-panel { bottom: 96px; max-height: calc(100dvh - 112px); }
   .study-form select, .study-form textarea, .study-prompt textarea { font-size: 16px; }
   [data-lesson-text]:is(main)::after { content: ''; flex: 0 0 50px; }

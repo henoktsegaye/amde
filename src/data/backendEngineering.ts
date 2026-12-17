@@ -1,3 +1,5 @@
+import { backendEngineeringOpening, backendEngineeringProject } from './introductions/backendEngineering.ts'
+import { introduce } from './introductions/chapter.ts'
 import { backendEngineeringCases } from './practice/backendEngineering.ts'
 import { withPractice } from './practice/expand.ts'
 import type { Subject } from './content'
@@ -1504,4 +1506,4 @@ const backendEngineeringBase: Subject = {
   ],
 }
 
-export const backendEngineering = withPractice(backendEngineeringBase, backendEngineeringCases)
+export const backendEngineering = introduce(withPractice(backendEngineeringBase, backendEngineeringCases), backendEngineeringOpening, backendEngineeringProject)
