@@ -29,6 +29,26 @@ Atlas stores a path as a subject with topics, sections, lessons, screens, and co
 | Screen | Answer one question. Give it a title a learner can use to find the explanation again. | “How can yesterday’s title return after we cleared the cache?” |
 | Block | Choose the format that makes the reasoning visible. | Use a walkthrough for event order, code plus expected output for implementation, and a revealable check for a prediction. |
 
+### Write the explanation a beginner needs
+
+Open with something the learner can picture. Give them a question worth answering before introducing the technical term. Use the same example as you explain each step so the reader can follow what changed and why.
+
+**Too brief**
+
+> A cache hit reduces database load. A higher hit rate improves performance.
+
+**Worked explanation**
+
+> Ten people open the same report. How many times does the app need to fetch its title from the database?
+>
+> Suppose the app starts with an empty cache, a place where it keeps a copy of the title. The first visitor finds no copy. The app reads the title from the database and saves it in the cache. That unsuccessful lookup is a *cache miss*.
+>
+> The other nine visitors arrive after the copy is ready and before it expires. Each time, the app finds the title in the cache. That’s a *cache hit*. Nine of the ten lookups were hits, so the hit rate was 90%. The database handled just one title read.
+>
+> What if all ten visitors arrive before the first copy is ready? If each request checks the empty cache and starts its own database read, the database can receive ten reads. The timing of the requests explains why the same number of visitors can produce very different workloads.
+
+When revising, look for the sentence where the learner is most likely to ask “How did you get that?” Show the calculation, trace the change, or describe what they should hear or see. If a common wrong answer sounds reasonable, explain which assumption would make it true. End by connecting the result to the next decision the learner will make.
+
 ### Give learners a choice about depth
 
 Write the simplest complete explanation first. Define the term in language the learner already knows. Show where the inputs came from, how each consequential step changes the state, what comes out, and under which assumptions. When a sentence hides a second mechanism, give that mechanism its own example or screen.
@@ -68,6 +88,7 @@ The outline below illustrates the three teaching goals. Start with a database co
 | Learner and entry skills | “This is for ___, who can already ___.” Link an earlier lesson if a concrete prerequisite is needed. |
 | Outcome and assessment | “Given ___, the learner can ___.” Specify the final prompt and what counts as a defensible answer. |
 | Course sequence | For each section, name the milestone. For each lesson, name the decision it teaches and where the learner will use it next. |
+| Opening question | Describe a situation the learner recognizes. What would they want to predict or explain? |
 | Teaching example | Supply the initial state, intermediate changes, expected result, and the reason for the least obvious step. |
 | Independent attempt | Change a meaningful condition. Write the prompt, likely mistake, feedback, and teaching screen to revisit. |
 | Exploration | Give each optional case, implementation, experiment, or reading a descriptive question. Put essential reasoning in the lesson itself. |

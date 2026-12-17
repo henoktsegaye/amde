@@ -1,11 +1,15 @@
+import { webSecurityCases } from './practice/webSecurity.ts'
+import { withPractice } from './practice/expand.ts'
 import type { Subject } from './content'
 
-export const webSecurity: Subject = {
+import { securityCourses } from './securityCourse.ts'
+
+const original: Subject = {
   id: 'web-security',
-  title: 'Web Security',
+  title: 'Security Engineering',
   accent: '#075985',
   tint: 'rgba(7,89,133,0.12)',
-  description: 'Protect identities, requests and data in a multi-tenant web application.',
+  description: 'Trace web attacks, secure a multi-tenant app and practice assessment and incident response.',
   nodes: [
     {
       id: 'security',
@@ -165,3 +169,12 @@ export const webSecurity: Subject = {
     },
   ],
 }
+
+const nodes = securityCourses()
+for (const legacy of original.nodes) {
+  const node = nodes.find(item => item.id === legacy.id)!
+  node.sections.unshift(...legacy.sections)
+}
+const webSecurityBase: Subject = { ...original, nodes }
+
+export const webSecurity = withPractice(webSecurityBase, webSecurityCases)

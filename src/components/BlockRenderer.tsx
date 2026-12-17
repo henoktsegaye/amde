@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { FlaskConical } from 'lucide-react'
 import type { Block } from '../data/content'
+import { BeatLab } from './BeatLab'
 import { CodeExercise } from './CodeExercise'
 import { PocockSimulator } from './PocockSimulator'
 import { QueueCapacity } from './QueueCapacity'
@@ -12,6 +13,9 @@ const accent = '#6A5AE0'
 export function BlockRenderer({ block, screenId }: { block: Block; screenId?: string }) {
   const { pathname, search } = useLocation()
   switch (block.type) {
+    case 'beat-lab':
+      return <BeatLab key={screenId + block.preset} initial={block.preset} />
+
     case 'code-exercise':
       return <CodeExercise id={block.id} />
 

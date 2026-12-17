@@ -1,3 +1,5 @@
+import { systemDesignCases } from './practice/systemDesign.ts'
+import { withPractice } from './practice/expand.ts'
 import type { ReadingLinkBlock, Subject } from './content'
 
 // Curriculum reference: https://roadmap.sh/system-design
@@ -16,7 +18,7 @@ const readings = {
   overload: { type: 'reading-link', title: 'Google SRE · Addressing cascading failures', href: 'https://sre.google/sre-book/addressing-cascading-failures/' },
 } satisfies Record<string, ReadingLinkBlock>
 
-export const systemDesign: Subject = {
+const systemDesignBase: Subject = {
   id: 'system-design',
   title: 'System Design',
   accent: '#075985',
@@ -331,3 +333,5 @@ export const systemDesign: Subject = {
     },
   ],
 }
+
+export const systemDesign = withPractice(systemDesignBase, systemDesignCases)

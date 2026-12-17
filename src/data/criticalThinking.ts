@@ -1,8 +1,9 @@
+import { criticalPractice } from './criticalPractice'
 import type { Block, Question, Section, Subject } from './content'
 
 // Each concept has its own entry point, checkpoint, quiz, and review destination.
 function concept({ id, title, lessonTitle, screenTitle, blocks, questions }: {
-  id: string
+  id: Parameters<typeof criticalPractice>[0]
   title: string
   lessonTitle: string
   screenTitle: string
@@ -15,8 +16,8 @@ function concept({ id, title, lessonTitle, screenTitle, blocks, questions }: {
   return {
     id: sectionId, title,
     lessons: [{
-      id: lessonId, title: lessonTitle, minutes: 3,
-      screens: [{ id: screenId, title: screenTitle, blocks }],
+      id: lessonId, title: lessonTitle, minutes: 8,
+      screens: [{ id: screenId, title: screenTitle, blocks }, ...criticalPractice(id)],
     }],
     quiz: {
       id: `${sectionId}-quiz`,

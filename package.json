@@ -8,6 +8,8 @@
     "postinstall": "prisma generate",
     "build": "prisma generate && tsc -b && vite build",
     "lint": "oxlint",
+    "audit:content": "node scripts/audit-content.mjs",
+    "test:content": "node --test tests/content-quality.test.mjs",
     "test:progress": "node --test tests/progress.test.mjs",
     "preview": "vite preview"
   },

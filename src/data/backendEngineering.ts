@@ -1,3 +1,5 @@
+import { backendEngineeringCases } from './practice/backendEngineering.ts'
+import { withPractice } from './practice/expand.ts'
 import type { Subject } from './content'
 import { stripePayments } from './backend/stripePayments'
 import { languageTooling } from './backend/languageTooling'
@@ -24,7 +26,7 @@ import { languageTooling } from './backend/languageTooling'
 // Screens with `blocks: []` are unpublished outlines. Code blocks marked
 // `// verified` were run against the repo's uv env. Code blocks without it are untested.
 
-export const backendEngineering: Subject = {
+const backendEngineeringBase: Subject = {
   id: 'backend-engineering',
   title: 'Backend Engineering',
   accent: '#1F8A70',
@@ -49,29 +51,47 @@ export const backendEngineering: Subject = {
               id: 'how-the-internet-works', title: 'How the internet works', minutes: 5,
               screens: [
                 // src: https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/How_does_the_Internet_work
-                { id: 'packets-and-routing', title: 'Packets find their own way', blocks: [] },
+                { id: 'packets-and-routing', title: 'Packets find their own way', blocks: [
+                  { type: "text", body: "How can one response cross several networks? The sending system breaks information into smaller units. Each IP packet carries a destination address. A router consults its forwarding table to choose the next hop. The router does not need to know which course the reader opened or how the entire page fits together." },
+                  { type: "example", title: "Trace the result", body: "Imagine packets carrying three parts of an article. A busy link delays the middle part, so the last part arrives first. IP alone offers no promise that packets arrive in order. For a TCP connection the receiver uses sequence information to present ordered bytes to the application, even when packets arrived out of order." },
+                ] },
                 // src: RFC 9293 §3.5
                 // viz: TCP three-way handshake sequence diagram with state labels
-                { id: 'tcp-handshake', title: 'TCP opens a reliable connection', blocks: [] },
+                { id: 'tcp-handshake', title: 'TCP opens a reliable connection', blocks: [
+                  { type: "text", body: "Before an ordinary new TCP connection transfers application data, the peers establish initial sequence information. The client sends a SYN, the server replies with SYN and ACK, and the client acknowledges the reply. This exchange lets each side track which bytes the other side has received." },
+                  { type: "example", title: "Trace the result", body: "Suppose a round trip takes 80 ms. Opening a new connection costs roughly one such round trip before ordinary application traffic can begin. Reusing an established connection can avoid that setup. If a segment goes missing later, TCP can retransmit the missing data, which improves reliability but may increase the time before the application receives the next bytes." },
+                ] },
               ],
             },
             {
               id: 'dns', title: 'DNS & domain names', minutes: 5,
               screens: [
                 // src: https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name
-                { id: 'domain-anatomy', title: 'Reading a domain name', blocks: [] },
+                { id: 'domain-anatomy', title: 'Reading a domain name', blocks: [
+                  { type: "text", body: "Read a hostname from the right to see how naming authority is organized. In learn.example.com the final label is com. The next identifies example.com. Its operator can configure a host called learn or delegate part of the namespace to someone else." },
+                  { type: "example", title: "Trace the result", body: "Compare learn.example.com/course with learn.example.com/account. Both use the same hostname. A DNS lookup resolves that name. The web application later uses the path to decide whether to display a course or an account. Changing a route normally requires no DNS change." },
+                ] },
                 // src: RFC 1034 §5 ; https://jvns.ca
                 // viz: step-through resolution: stub → resolver → root → TLD → authoritative
-                { id: 'dns-resolution', title: 'How a name becomes an IP', blocks: [] },
+                { id: 'dns-resolution', title: 'How a name becomes an IP', blocks: [
+                  { type: "text", body: "A browser needs an address for the hostname before it can open a new connection. A recursive resolver can answer from cache or follow referrals from the DNS root through the domain hierarchy to an authoritative server. The authoritative server supplies records for the name." },
+                  { type: "example", title: "Trace the result", body: "Imagine the resolver finds an A record pointing to an IPv4 address. The browser can attempt a connection to that address. An AAAA record supplies an IPv6 address instead. Finding either tells the client where to try. A valid DNS answer cannot establish that the application is healthy or that the requested page exists." },
+                ] },
               ],
             },
             {
               id: 'hosting-and-browsers', title: 'Hosting & browsers', minutes: 4,
               screens: [
                 // src: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
-                { id: 'url-to-page', title: 'From URL to rendered page', blocks: [] },
+                { id: 'url-to-page', title: 'From URL to rendered page', blocks: [
+                  { type: "text", body: "Opening a link starts several jobs. The browser resolves the hostname, connects, establishes transport protection for HTTPS and requests the path. A server chooses a route and returns a response. Parsing the HTML can reveal more resources such as stylesheets, images and scripts." },
+                  { type: "example", title: "Trace the result", body: "A browser receives a course shell immediately, then waits for JavaScript to request lesson data. The initial HTML request looks fast in a server log, yet the learner sees a spinner. Measure when the content appears and trace the extra request before deciding which component needs work." },
+                ] },
                 // anchor: Dockerfile + terraform/ (containers on a managed runtime)
-                { id: 'what-hosting-is', title: 'Containers on a managed runtime', blocks: [] },
+                { id: 'what-hosting-is', title: 'Containers on a managed runtime', blocks: [
+                  { type: "text", body: "A container packages a program with its runtime dependencies. A managed runtime starts instances, sends requests to ready instances and may replace them as load changes. Each instance has its own memory and local filesystem unless shared storage is configured." },
+                  { type: "example", title: "Trace the result", body: "One instance accepts a note and writes it to a local temporary file. The next request reaches another instance and the note appears missing. A durable database keyed by learner and note lets either instance find it. Local temporary storage remains useful for intermediate work that can safely be recreated." },
+                ] },
               ],
             },
           ],
@@ -85,11 +105,20 @@ export const backendEngineering: Subject = {
               id: 'http-messages', title: 'Requests & responses', minutes: 5,
               screens: [
                 // src: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages ; RFC 9110
-                { id: 'message-anatomy', title: 'Anatomy of an HTTP message', blocks: [] },
+                { id: 'message-anatomy', title: 'Anatomy of an HTTP message', blocks: [
+                  { type: "text", body: "An HTTP request carries a method, a target, headers and sometimes a body. A response has a status, headers and an optional body. Headers describe how to interpret the message, including the type of content carried in the body." },
+                  { type: "example", title: "Trace the result", body: "A client sends a POST to the courses collection with a JSON body containing a title. A successful creation can return 201, a Location header identifying the new course and JSON describing it. The status describes the result of the operation while the body supplies the resource data." },
+                ] },
                 // src: RFC 9110 §9.2
-                { id: 'methods-semantics', title: 'Safe and idempotent methods', blocks: [] },
+                { id: 'methods-semantics', title: 'Safe and idempotent methods', blocks: [
+                  { type: "text", body: "A safe method requests a read without asking for a state change. An idempotent operation has the same intended effect when repeated as when performed once. Those properties answer different questions about accidental navigation and uncertain retries." },
+                  { type: "example", title: "Trace the result", body: "A GET retrieves a course. A PUT sets its title to a supplied value. Repeating the same PUT leaves the same title even if the server records two access events. A POST that adds a new course on every call could create two records. Give creation requests a stable operation identity when retries must be safe." },
+                ] },
                 // src: RFC 9110 §15
-                { id: 'status-codes', title: 'Status code classes', blocks: [] },
+                { id: 'status-codes', title: 'Status code classes', blocks: [
+                  { type: "text", body: "The first digit groups response outcomes. Informational responses begin with one, successful responses with two, redirection or cache-related responses with three, client-side request problems with four and server failures with five. Use the exact status to choose the next action." },
+                  { type: "example", title: "Trace the result", body: "A validation error can prompt the learner to fix a title. A 404 can lead back to the course list. A 503 can justify a bounded retry for a safe read. Retrying a malformed request unchanged wastes time because the condition that caused rejection is still present." },
+                ] },
               ],
             },
             {
@@ -97,8 +126,14 @@ export const backendEngineering: Subject = {
               screens: [
                 // src: RFC 8446 §2 ; https://howhttps.works
                 // viz: TLS 1.3 handshake
-                { id: 'tls-handshake', title: 'The TLS 1.3 handshake', blocks: [] },
-                { id: 'certificates-chain', title: 'Certificates and trust chains', blocks: [] },
+                { id: 'tls-handshake', title: 'The TLS 1.3 handshake', blocks: [
+                  { type: "text", body: "For a typical fresh TLS 1.3 connection the client offers supported parameters and a key share. The server chooses compatible parameters and provides its key share. The peers derive traffic secrets, authenticate the handshake and use protected records for application data." },
+                  { type: "example", title: "Trace the result", body: "A browser connects to a course website. The server presents evidence of its identity and proves possession of the corresponding private key. The browser checks that identity before trusting the response. The protected connection ends at the TLS endpoint, which might be a gateway in front of the application." },
+                ] },
+                { id: 'certificates-chain', title: 'Certificates and trust chains', blocks: [
+                  { type: "text", body: "A certificate binds a public key to an identity. A client checks the requested hostname, validity interval and chain of signatures leading to a trusted authority. A chain can be well formed while naming the wrong service." },
+                  { type: "example", title: "Trace the result", body: "A certificate for the course hostname is installed on a separate billing hostname that its names do not cover. A client connecting to billing rejects the identity mismatch even though the certificate has time remaining. Correct the certificate or destination and keep validation enabled." },
+                ] },
               ],
             },
           ],
@@ -355,10 +390,16 @@ export const backendEngineering: Subject = {
               id: 'rest', title: 'REST & JSON APIs', minutes: 6,
               screens: [
                 // src: https://martinfowler.com/articles/richardsonMaturityModel.html
-                { id: 'resources-not-actions', title: 'Resources, not actions', blocks: [] },
+                { id: 'resources-not-actions', title: 'Resources, not actions', blocks: [
+                  { type: "text", body: "A resource is something the API identifies, such as one course or an enrollment. Choose a stable address for it and use the request method to communicate the intended operation. That gives clients a consistent way to locate existing state." },
+                  { type: "example", title: "Trace the result", body: "A learner enrolls by creating an enrollment in a course collection. The response identifies enrollment 42. Reading that resource shows its status and removing it can cancel the enrollment if policy permits. Each operation still checks who is acting and what changes the current state allows." },
+                ] },
                 // src: https://fastapi.tiangolo.com/tutorial/body/ (Pydantic models)
                 // anchor: pydantic request/response models; types.ts generated via pydantic-to-typescript
-                { id: 'schemas-are-contracts', title: 'Schemas are the contract', blocks: [] },
+                { id: 'schemas-are-contracts', title: 'Schemas are the contract', blocks: [
+                  { type: "text", body: "A schema makes an agreement about data explicit. It can say that a title is required, a description may be absent and an identifier is assigned by the service. Distinguish what the client may send from what the service returns." },
+                  { type: "example", title: "Trace the result", body: "A course creation request accepts a title. The response also includes an ID and owner determined by the server. Sharing one unrestricted type for both directions would suggest the client can choose the owner. Separate request and response schemas clarify which decisions belong to each side." },
+                ] },
               ],
             },
             {
@@ -381,11 +422,20 @@ export const backendEngineering: Subject = {
               screens: [
                 // src: https://graphql.org/learn/ ; https://hasura.io/docs/2.0/auth/authorization/permissions/
                 // anchor: hasura/metadata — GraphQL generated from Postgres, row permissions from JWT claims
-                { id: 'graphql-over-postgres', title: 'GraphQL generated from your schema', blocks: [] },
+                { id: 'graphql-over-postgres', title: 'GraphQL generated from your schema', blocks: [
+                  { type: "text", body: "A GraphQL schema exposes typed fields and relationships. A database-backed graph can map tables to object types and foreign keys to nested selections. The available schema and row permissions determine which records a caller may receive." },
+                  { type: "example", title: "Trace the result", body: "A learner requests a course title and its lesson titles. A database-backed resolver can follow the relationship from course to lessons and return the projected fields. Limiting each collection matters because asking for twenty courses with fifty lessons each can already return a thousand nested items." },
+                ] },
                 // src: https://grpc.io/docs/what-is-grpc/core-concepts/
-                { id: 'grpc', title: 'Typed RPC over HTTP/2', blocks: [] },
+                { id: 'grpc', title: 'Typed RPC over HTTP/2', blocks: [
+                  { type: "text", body: "An RPC contract names an operation and describes its request and result messages. With gRPC, generated bindings let clients call a typed method while the transport carries serialized messages between processes. The network boundary still creates timeouts and partial failures." },
+                  { type: "example", title: "Trace the result", body: "A conversion service accepts a report reference and returns the location of a finished document. A caller sets a deadline. If the deadline expires after conversion started, the caller needs a way to discover whether the work finished before requesting another copy." },
+                ] },
                 // compare: REST (FastAPI) for commands vs GraphQL (Hasura) for reads
-                { id: 'two-apis-one-db', title: 'Two API styles over one database', blocks: [] },
+                { id: 'two-apis-one-db', title: 'Two API styles over one database', blocks: [
+                  { type: "text", body: "Two interfaces can expose different views of the same underlying data. Choose one owner for rules that must hold across both interfaces. Otherwise a newer write path may accept a change the older service would reject." },
+                  { type: "example", title: "Trace the result", body: "A browser reads a course graph while a private RPC enrolls learners. Both refer to the same course ID. Enforce seat capacity where enrollment commits and expose only authorized rows through the graph. A previously displayed available count is useful for planning but cannot reserve a seat." },
+                ] },
               ],
             },
             {
@@ -393,7 +443,10 @@ export const backendEngineering: Subject = {
               screens: [
                 // src: https://spec.openapis.org/oas/latest.html ; https://fastapi.tiangolo.com/how-to/extending-openapi/
                 // anchor: main.py — docs_url/openapi_url disabled in prod (spec still generated internally)
-                { id: 'spec-from-code', title: 'Spec generated from code', blocks: [] },
+                { id: 'spec-from-code', title: 'Spec generated from code', blocks: [
+                  { type: "text", body: "A framework can derive an API description from route declarations, parameters and response models. Consumers use that description to generate clients, show examples or check compatibility. Accuracy depends on how closely the declarations match actual behavior." },
+                  { type: "example", title: "Trace the result", body: "A route promises a creation response but can also reject a duplicate title. Document the conflict response and its body so a client can offer a useful correction. Test both paths against the running service. A generated success schema cannot describe an undocumented error branch by itself." },
+                ] },
               ],
             },
           ],
@@ -538,8 +591,14 @@ export const backendEngineering: Subject = {
               id: 'http-caching', title: 'HTTP caching', minutes: 5,
               screens: [
                 // src: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching ; RFC 9111
-                { id: 'cache-control', title: 'Cache-Control decides freshness', blocks: [] },
-                { id: 'validation', title: 'ETags and conditional requests', blocks: [] },
+                { id: 'cache-control', title: 'Cache-Control decides freshness', blocks: [
+                  { type: "text", body: "Freshness determines when a stored response may be reused without contacting the origin. A shared cache can serve multiple clients, while a private cache belongs to one user context. Choose both the audience and the freshness interval." },
+                  { type: "example", title: "Trace the result", body: "A public catalog changes every hour. A five-minute maximum age can reduce traffic when a short delay is acceptable. A private progress report has a different audience and may require no storage at all. Giving both routes the same policy ignores the difference in their contents." },
+                ] },
+                { id: 'validation', title: 'ETags and conditional requests', blocks: [
+                  { type: "text", body: "An ETag is a validator for a representation. A client retaining the body and validator can send the validator back in an If-None-Match header. For an eligible GET whose representation is unchanged, the server can respond with 304 and omit the body." },
+                  { type: "example", title: "Trace the result", body: "A lesson has revision twelve. The client keeps that response. After an edit the server produces a different validator for revision thirteen. The next conditional read returns the updated content. If the validator failed to change with the representation, the client might keep showing obsolete text." },
+                ] },
               ],
             },
             {
@@ -555,8 +614,14 @@ export const backendEngineering: Subject = {
                   ],
                 },
                 // anchor: lib/cache/__init__.py — falls back to in-memory when Redis is absent, warns in prod
-                { id: 'shared-vs-local', title: 'Shared cache vs per-process cache', blocks: [] },
-                { id: 'invalidation', title: 'Invalidation is the hard part', blocks: [] },
+                { id: 'shared-vs-local', title: 'Shared cache vs per-process cache', blocks: [
+                  { type: "text", body: "A local cache lives inside one process. It can answer a lookup without a network call, but each process warms and expires entries independently. A shared cache adds a network dependency while giving instances a common place to find a result." },
+                  { type: "example", title: "Trace the result", body: "Three processes each handle one read of the same course in sequence. Starting empty, three local caches make three database reads. A shared cache needs one if the first fill completes before the others arrive. Measure network cost and the acceptable delay in reflecting edits before choosing." },
+                ] },
+                { id: 'invalidation', title: 'Invalidation is the hard part', blocks: [
+                  { type: "text", body: "When the underlying record changes, cached copies can become stale. Expiry limits how long an entry is reused. Explicit invalidation removes known copies sooner, but outstanding reads can still finish after a change." },
+                  { type: "example", title: "Trace the result", body: "A reader fetches an old title. An editor saves a new one and clears the cache. The first reader then stores the old value again. A version-aware write can reject that late result if the cache retains a newer revision marker. Decide how the application behaves when the marker is missing." },
+                ] },
               ],
             },
           ],
@@ -1438,3 +1503,5 @@ export const backendEngineering: Subject = {
     },
   ],
 }
+
+export const backendEngineering = withPractice(backendEngineeringBase, backendEngineeringCases)

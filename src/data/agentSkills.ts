@@ -1,3 +1,5 @@
+import { pocockPathCases } from './practice/pocockPath.ts'
+import { withPractice } from './practice/expand.ts'
 import type { Section, Subject } from './content'
 import { pocockCapstone } from './pocockCapstone'
 import { playgroundTopic } from './pocockPlayground'
@@ -142,7 +144,7 @@ const workflow: Section = {
   },
 }
 
-export const pocockPath: Subject = {
+const pocockPathBase: Subject = {
   id: 'matt-pocock-skills',
   title: 'Matt Pocock’s Engineering Skills',
   description: 'Choose a skill for the decision in front of you. Build a notes filter in Atlas, rehearse its release, then take a bookmark request from interview to release review.',
@@ -179,3 +181,5 @@ export function movedPocockLesson(path: string) {
   if (lesson === 'pocock-workflow-simulator') return '/matt-pocock-skills/practice/pocock-simulation/' + lesson
   return '/matt-pocock-skills/workflow/matt-pocock-skills/' + lesson
 }
+
+export const pocockPath = withPractice(pocockPathBase, pocockPathCases)

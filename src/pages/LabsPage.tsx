@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { isLab, labs, labSource } from '../data/labs'
+import { SecurityLab } from "../components/SecurityLab"
+import { isSecurityLab, isLab, labs, labSource } from '../data/labs'
 import './LabsPage.css'
 
 export function LabsPage() {
@@ -35,7 +36,7 @@ export function LabsPage() {
           {Object.entries(labs).map(([id, lab]) => <option key={id} value={id}>{lab.title}</option>)}
         </select>
       </div>
-      <iframe key={labId} title={labs[labId].title} src={labSource(labId)} onLoad={event => {
+      {isSecurityLab(labId) ? <SecurityLab key={labId} id={labId} /> : <iframe key={labId} title={labs[labId].title} src={labSource(labId)} onLoad={event => {
         const doc = event.currentTarget.contentDocument
         if (!doc) return
         doc.body.classList.add('embedded')
@@ -57,7 +58,7 @@ export function LabsPage() {
             navigate('/labs/' + dest, { state })
           }
         }
-      }} />
+      }} />}
     </div>
   )
 }

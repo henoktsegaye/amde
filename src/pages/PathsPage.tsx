@@ -6,6 +6,8 @@ import { getPathProgress } from '../data/learningFlow'
 import { useProgress } from '../context/ProgressContext'
 
 import { pocockPath } from '../data/agentSkills'
+import { musicProduction } from '../data/musicProduction'
+import { investing } from '../data/investing'
 import { systemDesign } from '../data/systemDesign'
 import { webSecurity } from '../data/webSecurity'
 import { criticalThinking } from '../data/criticalThinking'
@@ -18,6 +20,8 @@ const pathCatalog = [
   { id: 'backend-engineering', title: 'Backend Engineering', icon: '🛠️', accent: '#1F8A70', desc: 'Data modeling, authentication, Stripe payments, scaling, and observability.', to: '/backend-engineering' },
   { id: pocockPath.id, title: pocockPath.title, icon: '🧭', accent: pocockPath.accent, desc: pocockPath.description, to: `/${pocockPath.id}` },
   { id: webSecurity.id, title: webSecurity.title, icon: '🛡️', accent: webSecurity.accent, desc: webSecurity.description, to: `/${webSecurity.id}` },
+  { id: musicProduction.id, title: musicProduction.title, icon: '🎹', accent: musicProduction.accent, desc: musicProduction.description, to: `/${musicProduction.id}` },
+  { id: investing.id, title: investing.title, icon: '📈', accent: investing.accent, desc: investing.description, to: `/${investing.id}` },
   { id: systemDesign.id, title: systemDesign.title, icon: '🏗️', accent: systemDesign.accent, desc: systemDesign.description, to: `/${systemDesign.id}` },
   { id: criticalThinking.id, title: criticalThinking.title, icon: '🔎', accent: criticalThinking.accent, desc: criticalThinking.description, to: `/${criticalThinking.id}` },
   { id: 'devops', title: 'DevOps & Cloud', icon: '☁️', accent: '#6B7280', desc: 'Docker, Kubernetes, CI/CD, and AWS basics.', to: null },

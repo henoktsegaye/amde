@@ -16,3 +16,12 @@
 .lab-toolbar select { min-width:0; max-width:60%; background:white; border:1px solid #dfdee6; border-radius:8px; padding:7px; font-size:14px; text-overflow:ellipsis; cursor:pointer }
 .lab-view iframe { flex:1; width:100%; min-height:0; border:0 }
 @media(max-width:899px){.lab-view{height:auto}.lab-card{padding:16px;gap:10px}.labs-scroll,.lab-view{margin-bottom:10px}}
+.security-lab { max-width:800px; overflow-wrap:anywhere }
+.security-lab small { color:#075985; font-weight:700; letter-spacing:.08em }
+.security-lab fieldset,.security-lab section { margin:16px 0; border:1px solid #dfdee6; border-radius:14px; padding:16px; background:white; min-width:0 }
+.security-lab label { display:flex; gap:10px; padding:9px 0; cursor:pointer }
+.security-lab input { accent-color:#075985; width:18px; flex:none }
+.security-lab button { background:#075985; color:white; border-radius:10px; padding:10px 16px; margin:0 8px 8px 0; cursor:pointer }
+.security-lab button+button { background:#e0f2fe; color:#075985 }
+.security-lab h2 { font-size:17px; font-weight:600 }
+.security-lab summary { cursor:pointer; color:#075985; margin-top:8px }
