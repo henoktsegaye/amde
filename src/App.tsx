@@ -13,6 +13,7 @@ import { AccountPage } from './pages/AccountPage'
 
 import { movedPocockLesson } from './data/agentSkills'
 
+const MyDayPage = lazy(() => import('./day/MyDayPage'))
 const SubjectPage = lazy(() => import('./pages/SubjectPage'))
 
 function App() {
@@ -38,6 +39,9 @@ function App() {
         <Route path="/:subjectId/:nodeId/:sectionId/:lessonId" element={<LessonPage />} />
         <Route path="/:subjectId/:nodeId/:sectionId/quiz" element={<QuizPage />} />
         <Route path="/labs/:labId?" element={<LabsPage />} />
+        <Route path="/my-day/:section?" element={
+          <Suspense fallback={<p role="status">Loading My Day…</p>}><MyDayPage /></Suspense>
+        } />
         <Route path="/paths" element={<PathsPage />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route path="/settings" element={<SettingsPage />} />

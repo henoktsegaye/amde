@@ -1,0 +1,93 @@
+.flip-clock {
+  display:flex;
+  align-items:center;
+  font-size:min(9.5vw,14dvh,126px);
+  font-variant-numeric:tabular-nums;
+  text-shadow:none;
+  margin:.12em 0;
+}
+.flip-pair {
+  display:flex;
+  gap:.03em;
+  position:relative;
+  color:#fff8e9;
+  border-radius:.14em;
+  box-shadow:0 2px 0 #101628, 0 .1em .22em #0b112746;
+}
+.flip-pair + .flip-pair { margin-left:.34em; }
+.flip-pair + .flip-pair::before {
+  content:'';
+  position:absolute;
+  left:-.17em;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:.065em;
+  height:.065em;
+  border-radius:50%;
+  box-shadow:0 -.13em #fff4dc,0 .13em #fff4dc;
+}
+.flip-pair:last-child { color:#ffdaaa; }
+.flip-digit {
+  width:.7em;
+  height:1.12em;
+  position:relative;
+  --corners:.13em .04em .04em .13em;
+}
+.flip-digit + .flip-digit { --corners:.04em .13em .13em .04em; }
+.flip-half {
+  display:block;
+  overflow:hidden;
+  position:absolute;
+  inset-inline:0;
+  height:50%;
+  backface-visibility:hidden;
+  border-radius:var(--corners);
+  background:#222941;
+}
+.flip-half.top {
+  top:0;
+  border-bottom-left-radius:.02em;
+  border-bottom-right-radius:.02em;
+  background:linear-gradient(#303853,#232a43);
+  box-shadow:inset 0 1px #ffffff36;
+  transform-origin:bottom;
+}
+.flip-half.bottom {
+  bottom:0;
+  border-top-left-radius:.02em;
+  border-top-right-radius:.02em;
+  background:linear-gradient(#30354d,#242941);
+  transform-origin:top;
+}
+.flip-half b {
+  position:absolute;
+  inset-inline:0;
+  height:200%;
+  display:grid;
+  place-items:center;
+  line-height:1;
+  font-weight:600;
+}
+.flip-half.top b { top:0; }
+.flip-half.bottom b { bottom:0; }
+.flip-digit::after {
+  content:'';
+  position:absolute;
+  inset:50% 0 auto;
+  height:max(1px,.014em);
+  background:#101424d9;
+  transform:translateY(-50%);
+}
+.flip-motion { display:none; }
+@media(max-width:899px) {
+  .flip-clock { font-size:min(17vw,15dvh,106px); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .flip-motion { display:block; position:absolute; inset:0; perspective:4em; }
+  .flip-half.hold { animation:flip-hold .22s step-end both; }
+  .flip-half.outgoing { animation:flip-out .22s ease-in both; }
+  .flip-half.incoming { animation:flip-in .28s .22s ease-out both; }
+  @keyframes flip-hold { to { visibility:hidden; } }
+  @keyframes flip-out { to { transform:rotateX(-90deg); filter:brightness(.48); } }
+  @keyframes flip-in { from { transform:rotateX(90deg); filter:brightness(.6); } }
+}

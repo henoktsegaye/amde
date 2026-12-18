@@ -1,3 +1,4 @@
+import { SessionIndicator } from '../day/store'
 import { useState } from 'react'
 import { Menu } from 'lucide-react'
 import { FloatingButton, MobileControls } from '../components/MobileControls'
@@ -23,6 +24,7 @@ export function MobileShell() {
       overflow: 'hidden',
       position: 'relative',
     }}>
+      <SessionIndicator />
       <div className="mobile-content">
         <MobileControls collapsed={collapsed}>
           <Outlet />

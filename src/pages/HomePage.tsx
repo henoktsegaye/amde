@@ -1,3 +1,4 @@
+import { DayLink } from '../day/store'
 import { Link } from 'react-router-dom'
 import { AmdeLogoIcon } from '../components/AmdeLogo'
 import { ProgressRing } from '../components/ProgressRing'
@@ -22,7 +23,10 @@ function HomeHeading() {
       <h1 className="home-title" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: '#18181B' }}>
         {name ? `Hello, ${name}` : 'Learn'}
       </h1>
-      <Link className="account-secondary" to="/settings">Settings</Link>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <DayLink />
+        <Link className="account-secondary" to="/settings">Settings</Link>
+      </div>
     </div>
   )
 }
